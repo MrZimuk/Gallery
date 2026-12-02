@@ -13,9 +13,6 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.LayoutMediaCaptionBinding
 import org.fossify.gallery.extensions.config
-import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_COMPACT
-import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_TALL
-import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_VERY_TALL
 import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
 import kotlin.math.min
 
@@ -26,7 +23,7 @@ class CaptionScrollView @JvmOverloads constructor(
 ) : NestedScrollView(context, attrs, defStyleAttr) {
 
     companion object {
-        const val DEFAULT_HEIGHT_RATIO = 0.40f
+        const val DEFAULT_HEIGHT_RATIO = 0.32f
     }
 
     var heightRatio: Float = DEFAULT_HEIGHT_RATIO
@@ -139,12 +136,7 @@ class MediaCaptionView @JvmOverloads constructor(
 
     fun applyPreferences() {
         val cfg = context.config
-        binding.mediaCaptionScroll.heightRatio = when (cfg.noteCaptionHeight) {
-            NOTE_CAPTION_HEIGHT_COMPACT -> RATIO_COMPACT
-            NOTE_CAPTION_HEIGHT_TALL -> RATIO_TALL
-            NOTE_CAPTION_HEIGHT_VERY_TALL -> RATIO_VERY_TALL
-            else -> CaptionScrollView.DEFAULT_HEIGHT_RATIO
-        }
+        binding.mediaCaptionScroll.heightRatio = cfg.noteCaptionHeightPercent / PERCENT_DIVISOR
 
         val targetGravity = if (cfg.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT) {
             Gravity.BOTTOM or Gravity.END
@@ -181,8 +173,6 @@ class MediaCaptionView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val RATIO_COMPACT = 0.25f
-        private const val RATIO_TALL = 0.55f
-        private const val RATIO_VERY_TALL = 0.70f
+        private const val PERCENT_DIVISOR = 100f
     }
 }

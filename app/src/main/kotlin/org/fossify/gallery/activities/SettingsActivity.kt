@@ -662,27 +662,15 @@ class SettingsActivity : SimpleActivity() {
     private fun setupNoteCaptionHeight() {
         binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
         binding.settingsNoteCaptionHeightHolder.setOnClickListener {
-            val items = arrayListOf(
-                RadioItem(NOTE_CAPTION_HEIGHT_COMPACT, getString(R.string.note_caption_height_compact)),
-                RadioItem(NOTE_CAPTION_HEIGHT_MEDIUM, getString(R.string.note_caption_height_medium)),
-                RadioItem(NOTE_CAPTION_HEIGHT_TALL, getString(R.string.note_caption_height_tall)),
-                RadioItem(NOTE_CAPTION_HEIGHT_VERY_TALL, getString(R.string.note_caption_height_very_tall))
-            )
-
-            RadioGroupDialog(this@SettingsActivity, items, config.noteCaptionHeight) {
-                config.noteCaptionHeight = it as Int
+            NoteCaptionHeightDialog(this) {
                 binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
             }
         }
     }
 
     private fun getNoteCaptionHeightText() = getString(
-        when (config.noteCaptionHeight) {
-            NOTE_CAPTION_HEIGHT_COMPACT -> R.string.note_caption_height_compact
-            NOTE_CAPTION_HEIGHT_TALL -> R.string.note_caption_height_tall
-            NOTE_CAPTION_HEIGHT_VERY_TALL -> R.string.note_caption_height_very_tall
-            else -> R.string.note_caption_height_medium
-        }
+        R.string.note_caption_height_percent_value,
+        config.noteCaptionHeightPercent
     )
 
     private fun setupNoteCaptionCorner() {
@@ -1012,7 +1000,7 @@ class SettingsActivity : SimpleActivity() {
                 put(GROUP_DIRECT_SUBFOLDERS, config.groupDirectSubfolders)
                 put(PINNED_FOLDERS, TextUtils.join(",", config.pinnedFolders))
                 put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
-                put(NOTE_CAPTION_HEIGHT, config.noteCaptionHeight)
+                put(NOTE_CAPTION_HEIGHT_PERCENT, config.noteCaptionHeightPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
@@ -1161,7 +1149,7 @@ class SettingsActivity : SimpleActivity() {
                 GROUP_DIRECT_SUBFOLDERS -> config.groupDirectSubfolders = value.toBoolean()
                 PINNED_FOLDERS -> config.addPinnedFolders(value.toStringSet())
                 NOTE_IGNORED_FOLDERS -> config.addNoteIgnoredFolders(value.toStringSet())
-                NOTE_CAPTION_HEIGHT -> config.noteCaptionHeight = value.toInt()
+                NOTE_CAPTION_HEIGHT_PERCENT -> config.noteCaptionHeightPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()

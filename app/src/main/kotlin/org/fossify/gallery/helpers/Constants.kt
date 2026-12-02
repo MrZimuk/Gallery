@@ -31,13 +31,12 @@ const val DISPLAY_FILE_NAMES = "display_file_names"
 const val BLACK_BACKGROUND = "dark_background"
 const val PINNED_FOLDERS = "pinned_folders"
 const val NOTE_IGNORED_FOLDERS = "note_ignored_folders"
-const val NOTE_CAPTION_HEIGHT = "note_caption_height"
+const val NOTE_CAPTION_HEIGHT_PERCENT = "note_caption_height_percent"
 const val NOTE_CAPTION_CORNER = "note_caption_corner"
 
-const val NOTE_CAPTION_HEIGHT_COMPACT = 0
-const val NOTE_CAPTION_HEIGHT_MEDIUM = 1
-const val NOTE_CAPTION_HEIGHT_TALL = 2
-const val NOTE_CAPTION_HEIGHT_VERY_TALL = 3
+const val DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT = 32
+const val MIN_NOTE_CAPTION_HEIGHT_PERCENT = 15
+const val MAX_NOTE_CAPTION_HEIGHT_PERCENT = 80
 
 const val NOTE_CORNER_BOTTOM_LEFT = 0
 const val NOTE_CORNER_BOTTOM_RIGHT = 1

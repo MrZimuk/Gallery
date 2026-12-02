@@ -519,7 +519,7 @@ internal object JxlTiffExifCodec {
         }
     }
 
-    private fun decodeUserComment(payload: ByteArray, order: ByteOrder): String? {
+    fun decodeUserComment(payload: ByteArray, order: ByteOrder): String? {
         if (payload.isEmpty()) return null
         val startsWith = { prefix: ByteArray ->
             payload.size >= prefix.size && prefix.indices.all { payload[it] == prefix[it] }

@@ -151,9 +151,13 @@ class Config(context: Context) : BaseConfig(context) {
         return isFolderNoteIgnored(parent)
     }
 
-    var noteCaptionHeight: Int
-        get() = prefs.getInt(NOTE_CAPTION_HEIGHT, NOTE_CAPTION_HEIGHT_MEDIUM)
-        set(height) = prefs.edit().putInt(NOTE_CAPTION_HEIGHT, height).apply()
+    var noteCaptionHeightPercent: Int
+        get() = prefs.getInt(NOTE_CAPTION_HEIGHT_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
+            .coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        set(percent) = prefs.edit().putInt(
+            NOTE_CAPTION_HEIGHT_PERCENT,
+            percent.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        ).apply()
 
     var noteCaptionCorner: Int
         get() = prefs.getInt(NOTE_CAPTION_CORNER, NOTE_CORNER_BOTTOM_LEFT)

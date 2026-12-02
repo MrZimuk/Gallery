@@ -781,7 +781,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/settings_note_caption_height_label"
-                    tools:text="@string/note_caption_height_medium" />
+                    tools:text="32%" />
 
             </RelativeLayout>
 

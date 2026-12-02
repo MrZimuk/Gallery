@@ -2,9 +2,18 @@ package org.fossify.gallery.extensions
 
 import android.content.Context
 import android.net.Uri
+import android.system.Os
+import android.system.OsConstants
 import androidx.exifinterface.media.ExifInterface
+import org.fossify.gallery.helpers.ImageExifPatcher
+import org.fossify.gallery.helpers.JxlTiffExifCodec
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileDescriptor
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.InputStream
+import java.nio.ByteOrder
 
 /**
  * A non-exhaustive list of all Exif attributes *excluding* dimension related attributes.
@@ -176,38 +185,105 @@ fun Context.writeExif(exif: ExifInterface?, uri: Uri?) {
     )
 }
 
+@Suppress("TooGenericExceptionCaught")
 fun Context.readExifUserComment(pathOrUri: String): String? {
     return try {
-        val exif = if (pathOrUri.startsWith("content://")) {
-            readExif(Uri.parse(pathOrUri))
+        val streamNote = if (pathOrUri.startsWith("content://")) {
+            contentResolver.openInputStream(Uri.parse(pathOrUri))?.use { ImageExifPatcher.readUserComment(it) }
         } else {
             val file = File(pathOrUri)
             if (!file.exists() || !file.isFile) return null
-            ExifInterface(file.absolutePath)
+            FileInputStream(file).use { ImageExifPatcher.readUserComment(it) }
         }
-        exif?.getAttribute(ExifInterface.TAG_USER_COMMENT)?.takeIf { it.isNotBlank() }
+        if (streamNote != null) return streamNote
+
+        val exif = if (pathOrUri.startsWith("content://")) {
+            readExif(Uri.parse(pathOrUri))
+        } else {
+            ExifInterface(pathOrUri)
+        }
+        val rawBytes = exif?.getAttributeBytes(ExifInterface.TAG_USER_COMMENT) ?: return null
+        JxlTiffExifCodec.decodeUserComment(rawBytes, ByteOrder.LITTLE_ENDIAN)
     } catch (_: Exception) {
         null
     }
 }
 
+@Suppress("TooGenericExceptionCaught")
 fun Context.writeExifUserComment(pathOrUri: String, comment: String?): Boolean {
     val normalized = comment?.takeIf { it.isNotBlank() }
     return try {
         if (pathOrUri.startsWith("content://")) {
-            contentResolver.openFileDescriptor(Uri.parse(pathOrUri), "rw")?.use { pfd ->
-                val exif = ExifInterface(pfd.fileDescriptor)
-                exif.setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
-                exif.saveAttributes()
-                true
-            } ?: false
+            writeExifUserCommentToUri(Uri.parse(pathOrUri), normalized)
         } else {
-            val exif = ExifInterface(pathOrUri)
-            exif.setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
-            exif.saveAttributes()
-            true
+            writeExifUserCommentToFile(File(pathOrUri), normalized)
         }
     } catch (_: Exception) {
         false
     }
+}
+
+private fun Context.writeExifUserCommentToUri(uri: Uri, normalized: String?): Boolean {
+    return contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->
+        val fd = pfd.fileDescriptor
+        var bytes = readDescriptorBytes(fd)
+        if (ImageExifPatcher.needsWebpExifBootstrap(bytes, normalized)) {
+            Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+            ExifInterface(fd).apply {
+                setAttribute(ExifInterface.TAG_USER_COMMENT, " ")
+                saveAttributes()
+            }
+            bytes = readDescriptorBytes(fd)
+        }
+        val patched = ImageExifPatcher.patchComment(bytes, normalized)
+        if (patched != null) {
+            Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+            FileOutputStream(fd).write(patched)
+            Os.ftruncate(fd, patched.size.toLong())
+            true
+        } else {
+            Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+            ExifInterface(fd).apply {
+                setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
+                saveAttributes()
+            }
+            true
+        }
+    } ?: false
+}
+
+private fun writeExifUserCommentToFile(file: File, normalized: String?): Boolean {
+    var bytes = file.readBytes()
+    if (ImageExifPatcher.needsWebpExifBootstrap(bytes, normalized)) {
+        ExifInterface(file.absolutePath).apply {
+            setAttribute(ExifInterface.TAG_USER_COMMENT, " ")
+            saveAttributes()
+        }
+        bytes = file.readBytes()
+    }
+    val patched = ImageExifPatcher.patchComment(bytes, normalized)
+    if (patched != null) {
+        FileOutputStream(file, false).use { it.write(patched) }
+        return true
+    }
+    ExifInterface(file.absolutePath).apply {
+        setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
+        saveAttributes()
+    }
+    return true
+}
+
+private const val DESCRIPTOR_READ_BUFFER_SIZE = 16384
+
+private fun readDescriptorBytes(fd: FileDescriptor): ByteArray {
+    Os.lseek(fd, 0L, OsConstants.SEEK_SET)
+    val input = FileInputStream(fd)
+    val buffer = ByteArrayOutputStream()
+    val chunk = ByteArray(DESCRIPTOR_READ_BUFFER_SIZE)
+    while (true) {
+        val read = input.read(chunk)
+        if (read <= 0) break
+        buffer.write(chunk, 0, read)
+    }
+    return buffer.toByteArray()
 }

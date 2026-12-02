@@ -9,7 +9,7 @@
         android:layout_width="@dimen/media_caption_minimized_size"
         android:layout_height="@dimen/media_caption_minimized_size"
         android:layout_gravity="bottom|start"
-        android:background="@drawable/media_caption_background"
+        android:background="@drawable/media_caption_circle_background"
         android:contentDescription="@string/show_note"
         android:padding="@dimen/medium_margin"
         android:src="@drawable/ic_note_filled_vector"
