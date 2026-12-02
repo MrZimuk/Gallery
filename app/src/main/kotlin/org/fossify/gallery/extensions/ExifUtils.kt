@@ -175,3 +175,39 @@ fun Context.writeExif(exif: ExifInterface?, uri: Uri?) {
         }
     )
 }
+
+fun Context.readExifUserComment(pathOrUri: String): String? {
+    return try {
+        val exif = if (pathOrUri.startsWith("content://")) {
+            readExif(Uri.parse(pathOrUri))
+        } else {
+            val file = File(pathOrUri)
+            if (!file.exists() || !file.isFile) return null
+            ExifInterface(file.absolutePath)
+        }
+        exif?.getAttribute(ExifInterface.TAG_USER_COMMENT)?.takeIf { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+fun Context.writeExifUserComment(pathOrUri: String, comment: String?): Boolean {
+    val normalized = comment?.takeIf { it.isNotBlank() }
+    return try {
+        if (pathOrUri.startsWith("content://")) {
+            contentResolver.openFileDescriptor(Uri.parse(pathOrUri), "rw")?.use { pfd ->
+                val exif = ExifInterface(pfd.fileDescriptor)
+                exif.setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
+                exif.saveAttributes()
+                true
+            } ?: false
+        } else {
+            val exif = ExifInterface(pathOrUri)
+            exif.setAttribute(ExifInterface.TAG_USER_COMMENT, normalized)
+            exif.saveAttributes()
+            true
+        }
+    } catch (_: Exception) {
+        false
+    }
+}

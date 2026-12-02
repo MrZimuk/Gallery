@@ -252,6 +252,42 @@
     <string name="toggle_favorite">Toggle favorite</string>
     <string name="toggle_file_visibility">Toggle file visibility</string>
 
+    <!-- Media notes -->
+    <string name="note">Note</string>
+    <string name="edit_note">Edit note</string>
+    <string name="edit_note_count">Edit note (%d items)</string>
+    <string name="note_hint">Add a note…</string>
+    <string name="show_note">Show note</string>
+    <string name="hide_note">Hide note</string>
+    <string name="clear_note">Clear</string>
+    <string name="note_mode_replace">Replace</string>
+    <string name="note_mode_append">Append</string>
+    <string name="note_mode_clear">Clear</string>
+    <string name="note_saved">Note saved</string>
+    <string name="note_cleared">Note cleared</string>
+    <string name="note_save_failed">Failed to save note</string>
+    <string name="note_unsupported_format">This file format does not support embedded notes</string>
+    <string name="note_fragmented_mp4_unsupported">Fragmented MP4 files are not supported for embedded notes</string>
+    <plurals name="note_skipped_unsupported">
+        <item quantity="one">Skipped %d unsupported file</item>
+        <item quantity="other">Skipped %d unsupported files</item>
+    </plurals>
+    <plurals name="notes_updated_count">
+        <item quantity="one">Updated note on %d file</item>
+        <item quantity="other">Updated notes on %d files</item>
+    </plurals>
+    <string name="ignore_notes">Ignore notes</string>
+    <string name="allow_notes">Allow notes</string>
+    <string name="note_folder_ignored">Notes are ignored for this folder</string>
+    <plurals name="notes_ignored_folders_count">
+        <item quantity="one">Notes ignored for %d folder</item>
+        <item quantity="other">Notes ignored for %d folders</item>
+    </plurals>
+    <plurals name="notes_allowed_folders_count">
+        <item quantity="one">Notes enabled for %d folder</item>
+        <item quantity="other">Notes enabled for %d folders</item>
+    </plurals>
+
     <!-- Errors -->
     <string name="failed_to_load_media">Failed to load media.</string>
     <string name="file_is_malformed_or_corrupted">File is malformed or corrupted.</string>

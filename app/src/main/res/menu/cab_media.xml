@@ -89,6 +89,11 @@
         android:title="@string/resize"
         app:showAsAction="never" />
     <item
+        android:id="@+id/cab_edit_note"
+        android:icon="@drawable/ic_note_vector"
+        android:title="@string/edit_note"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/cab_edit"
         android:icon="@drawable/ic_edit_vector"
         android:title="@string/edit"

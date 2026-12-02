@@ -104,6 +104,7 @@ import org.fossify.gallery.dialogs.SaveAsDialog
 import org.fossify.gallery.dialogs.SlideshowDialog
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.deleteDBPath
+import org.fossify.gallery.extensions.editMediaNote
 import org.fossify.gallery.extensions.favoritesDB
 import org.fossify.gallery.extensions.fixDateTaken
 import org.fossify.gallery.extensions.getFavoritePaths
@@ -136,6 +137,7 @@ import org.fossify.gallery.helpers.BOTTOM_ACTION_CHANGE_ORIENTATION
 import org.fossify.gallery.helpers.BOTTOM_ACTION_COPY
 import org.fossify.gallery.helpers.BOTTOM_ACTION_DELETE
 import org.fossify.gallery.helpers.BOTTOM_ACTION_EDIT
+import org.fossify.gallery.helpers.BOTTOM_ACTION_EDIT_NOTE
 import org.fossify.gallery.helpers.BOTTOM_ACTION_MOVE
 import org.fossify.gallery.helpers.BOTTOM_ACTION_PROPERTIES
 import org.fossify.gallery.helpers.BOTTOM_ACTION_RENAME
@@ -155,6 +157,7 @@ import org.fossify.gallery.helpers.GO_TO_PREV_ITEM
 import org.fossify.gallery.helpers.HIDE_SYSTEM_UI_DELAY
 import org.fossify.gallery.helpers.IS_VIEW_INTENT
 import org.fossify.gallery.helpers.MAX_PRINT_SIDE_SIZE
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.PATH
 import org.fossify.gallery.helpers.PORTRAIT_PATH
 import org.fossify.gallery.helpers.RECYCLE_BIN
@@ -295,7 +298,18 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
         runOnUiThread {
             val rotationDegrees = getCurrentPhotoFragment()?.mCurrentRotationDegrees ?: 0
+            val captionView = getCurrentFragment()?.getMediaCaptionView()
+            val canEditNote =
+                MediaNoteHelper.isSupported(this, currentMedium.path) && !currentMedium.getIsInRecycleBin()
+            val hasNote = captionView?.hasNote() == true
+            val isNoteHidden = captionView?.isHiddenByUser() == true
             binding.mediumViewerToolbar.menu.apply {
+                findItem(R.id.menu_edit_note).apply {
+                    isVisible = canEditNote && visibleBottomActions and BOTTOM_ACTION_EDIT_NOTE == 0
+                    val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
+                    icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
+                }
+                findItem(R.id.menu_show_note).isVisible = isNoteHidden
                 findItem(R.id.menu_show_on_map).isVisible = visibleBottomActions and BOTTOM_ACTION_SHOW_ON_MAP == 0
                 findItem(R.id.menu_slideshow).isVisible = visibleBottomActions and BOTTOM_ACTION_SLIDESHOW == 0
                 findItem(R.id.menu_properties).isVisible = visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
@@ -367,6 +381,8 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_rename -> checkMediaManagementAndRename()
                 R.id.menu_print -> printFile()
                 R.id.menu_edit -> openEditor(getCurrentPath())
+                R.id.menu_edit_note -> editCurrentMediaNote()
+                R.id.menu_show_note -> showCurrentMediaNote()
                 R.id.menu_properties -> showProperties()
                 R.id.menu_show_on_map -> showFileOnMap(getCurrentPath())
                 R.id.menu_rotate_right -> rotateImage(90)
@@ -1069,6 +1085,40 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         binding.bottomActions.bottomResize.setOnClickListener {
             resizeImage()
         }
+
+        initBottomEditNoteButton(currentMedium, visibleBottomActions)
+    }
+
+    private fun initBottomEditNoteButton(currentMedium: Medium?, visibleBottomActions: Int) {
+        val canEditNote = currentMedium != null &&
+            MediaNoteHelper.isSupported(this, currentMedium.path) &&
+            !currentMedium.getIsInRecycleBin()
+        binding.bottomActions.bottomEditNote.beVisibleIf(
+            visibleBottomActions and BOTTOM_ACTION_EDIT_NOTE != 0 && canEditNote
+        )
+        binding.bottomActions.bottomEditNote.setOnLongClickListener { toast(R.string.edit_note); true }
+        binding.bottomActions.bottomEditNote.setOnClickListener {
+            editCurrentMediaNote()
+        }
+    }
+
+    private fun showCurrentMediaNote() {
+        getCurrentFragment()?.getMediaCaptionView()?.restoreVisible()
+        refreshMenuItems()
+    }
+
+    private fun editCurrentMediaNote() {
+        val medium = getCurrentMedium() ?: return
+        val captionView = getCurrentFragment()?.getMediaCaptionView()
+        editMediaNote(medium.path, captionView?.currentNote()) { newNote ->
+            val file = File(medium.path)
+            if (file.exists()) {
+                medium.size = file.length()
+            }
+            captionView?.setNote(newNote, forceShow = true)
+            captionView?.applyCaptionTextColors()
+            refreshMenuItems()
+        }
     }
 
     private fun updateBottomActionIcons(medium: Medium?) {
@@ -1086,6 +1136,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
         binding.bottomActions.bottomRotate.beVisibleIf(config.visibleBottomActions and BOTTOM_ACTION_ROTATE != 0 && getCurrentMedium()?.isImage() == true)
         binding.bottomActions.bottomChangeOrientation.setImageResource(getChangeOrientationIcon())
+        val noteIcon = if (getCurrentFragment()?.getMediaCaptionView()?.hasNote() == true) {
+            R.drawable.ic_note_filled_vector
+        } else {
+            R.drawable.ic_note_vector
+        }
+        binding.bottomActions.bottomEditNote.setImageResource(noteIcon)
     }
 
     private fun toggleFavorite() {
@@ -1469,6 +1525,14 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun isSlideShowActive() = mIsSlideshowActive
 
     override fun isFullScreen() = mIsFullScreen
+
+    override fun onEditNoteRequested(medium: Medium) {
+        editCurrentMediaNote()
+    }
+
+    override fun onNoteStateChanged() {
+        refreshMenuItems()
+    }
 
     override fun goToPrevItem() {
         binding.viewPager.setCurrentItem(binding.viewPager.currentItem - 1, false)

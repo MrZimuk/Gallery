@@ -217,6 +217,7 @@ class DirectoryAdapter(
 
             checkHideBtnVisibility(this, selectedPaths)
             checkPinBtnVisibility(this, selectedPaths)
+            checkNoteIgnoredBtnVisibility(this, selectedPaths)
         }
     }
 
@@ -237,6 +238,8 @@ class DirectoryAdapter(
             R.id.cab_empty_disable_recycle_bin -> emptyAndDisableRecycleBin()
             R.id.cab_hide -> toggleFoldersVisibility(true)
             R.id.cab_unhide -> toggleFoldersVisibility(false)
+            R.id.cab_ignore_notes -> toggleIgnoreNotes(true)
+            R.id.cab_allow_notes -> toggleIgnoreNotes(false)
             R.id.cab_exclude -> tryExcludeFolder()
             R.id.cab_lock -> tryLockFolder()
             R.id.cab_unlock -> unlockFolder()
@@ -294,6 +297,14 @@ class DirectoryAdapter(
         val pinnedFolders = config.pinnedFolders
         menu.findItem(R.id.cab_pin).isVisible = selectedPaths.any { !pinnedFolders.contains(it) }
         menu.findItem(R.id.cab_unpin).isVisible = selectedPaths.any { pinnedFolders.contains(it) }
+    }
+
+    private fun checkNoteIgnoredBtnVisibility(menu: Menu, selectedPaths: ArrayList<String>) {
+        val realPaths = selectedPaths.filter { it != FAVORITES && it != RECYCLE_BIN }
+        menu.findItem(R.id.cab_ignore_notes).isVisible =
+            realPaths.any { !config.isFolderNoteIgnored(it) }
+        menu.findItem(R.id.cab_allow_notes).isVisible =
+            realPaths.any { config.isFolderNoteIgnored(it) }
     }
 
     private fun moveSelectedItemsToTop() {
@@ -587,6 +598,22 @@ class DirectoryAdapter(
         currentDirectoriesHash = 0
         pinnedFolders = config.pinnedFolders
         listener?.recheckPinnedFolders()
+    }
+
+    private fun toggleIgnoreNotes(ignore: Boolean) {
+        val paths = getSelectedPaths().filter { it != FAVORITES && it != RECYCLE_BIN }.toHashSet()
+        if (paths.isEmpty()) return
+
+        val msgRes = if (ignore) {
+            config.addNoteIgnoredFolders(paths)
+            R.plurals.notes_ignored_folders_count
+        } else {
+            config.removeNoteIgnoredFolders(paths)
+            R.plurals.notes_allowed_folders_count
+        }
+        MediaActivity.mFullscreenNotesModified = true
+        activity.toast(activity.resources.getQuantityString(msgRes, paths.size, paths.size))
+        finishActMode()
     }
 
     private fun changeOrder() {

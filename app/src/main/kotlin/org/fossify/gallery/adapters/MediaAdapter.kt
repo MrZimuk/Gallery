@@ -63,6 +63,7 @@ import org.fossify.gallery.databinding.VideoItemGridBinding
 import org.fossify.gallery.databinding.VideoItemListBinding
 import org.fossify.gallery.dialogs.DeleteWithRememberDialog
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.extensions.editBulkMediaNotes
 import org.fossify.gallery.extensions.fixDateTaken
 import org.fossify.gallery.extensions.getShortcutImage
 import org.fossify.gallery.extensions.handleMediaManagementPrompt
@@ -84,6 +85,7 @@ import org.fossify.gallery.extensions.updateDBMediaPath
 import org.fossify.gallery.extensions.updateFavorite
 import org.fossify.gallery.extensions.updateFavoritePaths
 import org.fossify.gallery.helpers.PATH
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.RECYCLE_BIN
 import org.fossify.gallery.helpers.ROUNDED_CORNERS_BIG
 import org.fossify.gallery.helpers.ROUNDED_CORNERS_NONE
@@ -226,6 +228,9 @@ class MediaAdapter(
             findItem(R.id.cab_move_to).isVisible = !isInRecycleBin
             findItem(R.id.cab_open_with).isVisible = isOneItemSelected
             findItem(R.id.cab_edit).isVisible = isOneItemSelected
+            findItem(R.id.cab_edit_note).isVisible = !isInRecycleBin && selectedItems.any {
+                MediaNoteHelper.isSupported(activity, it.path)
+            }
             findItem(R.id.cab_set_as).isVisible = isOneItemSelected
             findItem(R.id.cab_resize).isVisible = canResize(selectedItems)
             findItem(R.id.cab_confirm_selection).isVisible = isAGetIntent && allowMultiplePicks && selectedKeys.isNotEmpty()
@@ -247,6 +252,7 @@ class MediaAdapter(
             R.id.cab_properties -> showProperties()
             R.id.cab_rename -> checkMediaManagementAndRename()
             R.id.cab_edit -> editFile()
+            R.id.cab_edit_note -> editSelectedNotes()
             R.id.cab_hide -> toggleFileVisibility(true)
             R.id.cab_unhide -> toggleFileVisibility(false)
             R.id.cab_add_to_favorites -> toggleFavorites(true)
@@ -265,6 +271,13 @@ class MediaAdapter(
             R.id.cab_set_as -> setAs()
             R.id.cab_resize -> resize()
             R.id.cab_delete -> checkDeleteConfirmation()
+        }
+    }
+
+    private fun editSelectedNotes() {
+        activity.editBulkMediaNotes(getSelectedItems()) {
+            notifyDataSetChanged()
+            finishActMode()
         }
     }
 
@@ -704,6 +717,7 @@ class MediaAdapter(
             mediaItemHolder.setPadding(padding, padding, padding, padding)
 
             favorite.beVisibleIf(medium.isFavorite && config.markFavoriteItems)
+            setupNoteIndicator(this, medium)
 
             playPortraitOutline?.beVisibleIf(medium.isVideo() || medium.isPortrait())
             if (medium.isVideo()) {
@@ -815,6 +829,33 @@ class MediaAdapter(
             if (isListViewType) {
                 mediumName.setTextColor(textColor)
                 playPortraitOutline?.applyColorFilter(textColor)
+            }
+        }
+    }
+
+    private fun setupNoteIndicator(binding: MediaItemBinding, medium: Medium) {
+        val indicator = binding.noteIndicator
+        if (!MediaNoteHelper.isSupported(activity, medium.path)) {
+            indicator.tag = null
+            indicator.beGone()
+            return
+        }
+
+        val cachedHasNote = MediaNoteHelper.getCachedHasNote(medium)
+        if (cachedHasNote != null) {
+            indicator.tag = null
+            indicator.beVisibleIf(cachedHasNote)
+            return
+        }
+
+        val signature = medium.getSignature()
+        indicator.tag = signature
+        indicator.beGone()
+        MediaNoteHelper.checkHasNoteAsync(activity.applicationContext, medium) { hasNote ->
+            activity.runOnUiThread {
+                if (indicator.tag == signature) {
+                    indicator.beVisibleIf(hasNote)
+                }
             }
         }
     }

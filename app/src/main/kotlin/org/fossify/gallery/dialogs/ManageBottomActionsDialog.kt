@@ -28,6 +28,7 @@ class ManageBottomActionsDialog(val activity: BaseSimpleActivity, val callback: 
             manageBottomActionsCopy.isChecked = actions and BOTTOM_ACTION_COPY != 0
             manageBottomActionsMove.isChecked = actions and BOTTOM_ACTION_MOVE != 0
             manageBottomActionsResize.isChecked = actions and BOTTOM_ACTION_RESIZE != 0
+            manageBottomActionsEditNote.isChecked = actions and BOTTOM_ACTION_EDIT_NOTE != 0
         }
 
         activity.getAlertDialogBuilder()
@@ -71,6 +72,8 @@ class ManageBottomActionsDialog(val activity: BaseSimpleActivity, val callback: 
                 result += BOTTOM_ACTION_MOVE
             if (manageBottomActionsResize.isChecked)
                 result += BOTTOM_ACTION_RESIZE
+            if (manageBottomActionsEditNote.isChecked)
+                result += BOTTOM_ACTION_EDIT_NOTE
         }
 
         activity.config.visibleBottomActions = result

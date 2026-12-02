@@ -19,6 +19,20 @@
         tools:src="@mipmap/ic_launcher" />
 
     <ImageView
+        android:id="@+id/note_indicator"
+        android:layout_width="@dimen/favorite_list_icon_size"
+        android:layout_height="@dimen/favorite_list_icon_size"
+        android:layout_alignStart="@id/medium_thumbnail"
+        android:layout_alignBottom="@id/medium_thumbnail"
+        android:layout_margin="@dimen/small_margin"
+        android:background="@drawable/circle_black_background"
+        android:contentDescription="@string/note"
+        android:padding="@dimen/tiny_margin"
+        android:src="@drawable/ic_note_filled_vector"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <ImageView
         android:id="@+id/favorite"
         android:layout_width="@dimen/favorite_list_icon_size"
         android:layout_height="@dimen/favorite_list_icon_size"

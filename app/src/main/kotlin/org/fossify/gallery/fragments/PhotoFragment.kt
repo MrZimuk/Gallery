@@ -89,6 +89,7 @@ import org.fossify.gallery.helpers.HIGH_TILE_DPI
 import org.fossify.gallery.helpers.LOW_TILE_DPI
 import org.fossify.gallery.helpers.MAX_ZOOM_EQUALITY_TOLERANCE
 import org.fossify.gallery.helpers.MEDIUM
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.MyGlideImageDecoder
 import org.fossify.gallery.helpers.NORMAL_TILE_DPI
 import org.fossify.gallery.helpers.PicassoRegionDecoder
@@ -96,6 +97,7 @@ import org.fossify.gallery.helpers.SHOULD_INIT_FRAGMENT
 import org.fossify.gallery.helpers.WEIRD_TILE_DPI
 import org.fossify.gallery.models.Medium
 import org.fossify.gallery.svg.SvgSoftwareLayerSetter
+import org.fossify.gallery.views.MediaCaptionView
 import pl.droidsonroids.gif.InputSource
 import java.io.File
 import java.io.FileOutputStream
@@ -251,6 +253,7 @@ class PhotoFragment : ViewPagerFragment() {
         }
         loadImage()
         initExtendedDetails()
+        initMediaNote()
         mWasInit = true
         updateInstantSwitchWidths()
 
@@ -314,6 +317,7 @@ class PhotoFragment : ViewPagerFragment() {
         }
 
         reapplyColorModeIfNeeded()
+        binding.mediaCaption.applyCaptionTextColors()
         storeStateVariables()
     }
 
@@ -1010,6 +1014,47 @@ class PhotoFragment : ViewPagerFragment() {
             loadBitmap()
         }
     }
+
+    private fun getNoteTargetPath(): String {
+        val ctx = context ?: return mMedium.path
+        val cacheDir = ctx.externalCacheDir
+        val fileParent = File(mMedium.path).parentFile
+        return if (cacheDir != null && fileParent == cacheDir && mOriginalPath.isNotEmpty()) {
+            mOriginalPath
+        } else {
+            mMedium.path
+        }
+    }
+
+    private fun initMediaNote() {
+        val ctx = context ?: return
+        binding.mediaCaption.onEditClicked = {
+            listener?.onEditNoteRequested(mMedium)
+        }
+        binding.mediaCaption.onVisibilityHiddenChanged = {
+            listener?.onNoteStateChanged()
+        }
+        (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
+
+        val targetPath = getNoteTargetPath()
+        if (!MediaNoteHelper.isSupported(ctx, targetPath)) {
+            binding.mediaCaption.setNote(null)
+            return
+        }
+
+        ensureBackgroundThread {
+            val note = MediaNoteHelper.readNote(ctx, targetPath, mMedium.modified, mMedium.size)
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    binding.mediaCaption.setNote(note)
+                    binding.mediaCaption.applyCaptionTextColors()
+                    listener?.onNoteStateChanged()
+                }
+            }
+        }
+    }
+
+    override fun getMediaCaptionView(): MediaCaptionView? = if (isAdded) binding.mediaCaption else null
 
     private fun initExtendedDetails() {
         if (requireContext().config.showExtendedDetails) {

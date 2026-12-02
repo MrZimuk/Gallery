@@ -14,6 +14,7 @@ import org.fossify.gallery.models.Medium
 import java.io.File
 import com.awxkee.jxlcoder.JxlCoder
 import org.fossify.gallery.mjpeg.MjpegThumbnailExtractor
+import org.fossify.gallery.views.MediaCaptionView
 
 abstract class ViewPagerFragment : Fragment() {
     var listener: FragmentListener? = null
@@ -25,6 +26,8 @@ abstract class ViewPagerFragment : Fragment() {
     private var mIgnoreCloseDown = false
 
     abstract fun fullscreenToggled(isFullscreen: Boolean)
+
+    open fun getMediaCaptionView(): MediaCaptionView? = null
 
     interface FragmentListener {
         fun fragmentClicked()
@@ -40,6 +43,10 @@ abstract class ViewPagerFragment : Fragment() {
         fun isSlideShowActive(): Boolean
 
         fun isFullScreen(): Boolean
+
+        fun onEditNoteRequested(medium: Medium) {}
+
+        fun onNoteStateChanged() {}
     }
 
     fun getMediumExtendedDetails(medium: Medium): String {

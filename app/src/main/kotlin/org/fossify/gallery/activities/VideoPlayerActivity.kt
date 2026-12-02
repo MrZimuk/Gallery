@@ -68,9 +68,12 @@ import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.updateBrightness
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.commons.extensions.viewBinding
+import org.fossify.commons.helpers.REAL_FILE_PATH
+import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.ActivityVideoPlayerBinding
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.extensions.editMediaNote
 import org.fossify.gallery.extensions.getActionBarHeight
 import org.fossify.gallery.extensions.getFormattedDuration
 import org.fossify.gallery.extensions.getFriendlyMessage
@@ -87,6 +90,7 @@ import org.fossify.gallery.helpers.GO_TO_NEXT_ITEM
 import org.fossify.gallery.helpers.GO_TO_PREV_ITEM
 import org.fossify.gallery.helpers.HIDE_SYSTEM_UI_DELAY
 import org.fossify.gallery.helpers.MAX_CLOSE_DOWN_GESTURE_DURATION
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.ROTATE_BY_ASPECT_RATIO
 import org.fossify.gallery.helpers.ROTATE_BY_DEVICE_ROTATION
 import org.fossify.gallery.helpers.ROTATE_BY_SYSTEM_SETTING
@@ -180,6 +184,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         updateTextColors(binding.videoPlayerHolder)
+        binding.mediaCaption.applyCaptionTextColors()
     }
 
     override fun onPause() {
@@ -219,6 +224,11 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         updateMenuItemColors(binding.videoToolbar.menu, forceWhiteIcons = true)
         binding.videoToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
+                R.id.menu_edit_note -> editCurrentVideoNote()
+                R.id.menu_show_note -> {
+                    binding.mediaCaption.restoreVisible()
+                    refreshNoteMenuItems()
+                }
                 R.id.menu_force_portrait -> toggleOrientation(SCREEN_ORIENTATION_PORTRAIT)
                 R.id.menu_force_landscape -> toggleOrientation(SCREEN_ORIENTATION_LANDSCAPE)
                 R.id.menu_force_landscape_reverse -> toggleOrientation(SCREEN_ORIENTATION_REVERSE_LANDSCAPE)
@@ -273,6 +283,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
             insets
         }
         initTimeHolder()
+        initMediaNote()
 
         showSystemUI()
         window.decorView.setOnSystemUiVisibilityChangeListener { visibility ->
@@ -367,6 +378,61 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         }
 
         mDragThreshold = DRAG_THRESHOLD * resources.displayMetrics.density
+    }
+
+    private fun getNoteTargetPath(): String {
+        val realPath = intent.getStringExtra(REAL_FILE_PATH)
+        return if (!realPath.isNullOrEmpty()) realPath else mUri?.toString().orEmpty()
+    }
+
+    private fun initMediaNote() {
+        applyProperHorizontalInsets(binding.mediaCaption)
+        binding.mediaCaption.onEditClicked = { editCurrentVideoNote() }
+        binding.mediaCaption.onVisibilityHiddenChanged = { refreshNoteMenuItems() }
+
+        val target = getNoteTargetPath()
+        if (target.isEmpty() || !MediaNoteHelper.isSupported(this, target)) {
+            binding.mediaCaption.setNote(null)
+            refreshNoteMenuItems()
+            return
+        }
+
+        ensureBackgroundThread {
+            val note = MediaNoteHelper.readNote(applicationContext, target)
+            runOnUiThread {
+                if (!isDestroyed) {
+                    binding.mediaCaption.setNote(note)
+                    binding.mediaCaption.applyCaptionTextColors()
+                    refreshNoteMenuItems()
+                }
+            }
+        }
+    }
+
+    private fun editCurrentVideoNote() {
+        val target = getNoteTargetPath()
+        if (target.isEmpty()) return
+        editMediaNote(target, binding.mediaCaption.currentNote()) { newNote ->
+            binding.mediaCaption.setNote(newNote, forceShow = true)
+            binding.mediaCaption.applyCaptionTextColors()
+            refreshNoteMenuItems()
+        }
+    }
+
+    private fun refreshNoteMenuItems() {
+        val target = getNoteTargetPath()
+        val canEditNote = target.isNotEmpty() && MediaNoteHelper.isSupported(this, target)
+        val hasNote = binding.mediaCaption.hasNote()
+        val isHidden = binding.mediaCaption.isHiddenByUser()
+
+        binding.videoToolbar.menu.apply {
+            findItem(R.id.menu_edit_note)?.apply {
+                isVisible = canEditNote
+                val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
+                icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
+            }
+            findItem(R.id.menu_show_note)?.isVisible = isHidden
+        }
     }
 
     private fun initExoPlayer() {

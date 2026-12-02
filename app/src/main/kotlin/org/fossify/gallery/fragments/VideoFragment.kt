@@ -87,9 +87,11 @@ import org.fossify.gallery.helpers.EXOPLAYER_MAX_BUFFER_MS
 import org.fossify.gallery.helpers.EXOPLAYER_MIN_BUFFER_MS
 import org.fossify.gallery.helpers.FAST_FORWARD_VIDEO_MS
 import org.fossify.gallery.helpers.MEDIUM
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.SHOULD_INIT_FRAGMENT
 import org.fossify.gallery.interfaces.PlaybackSpeedListener
 import org.fossify.gallery.models.Medium
+import org.fossify.gallery.views.MediaCaptionView
 import org.fossify.gallery.views.MediaSideScroll
 import java.io.File
 import java.io.FileInputStream
@@ -373,6 +375,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         }
 
         setupVideoDuration()
+        initMediaNote()
         if (mStoredRememberLastVideoPosition) {
             restoreLastVideoSavedPosition()
         }
@@ -385,6 +388,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         mConfig =
             requireContext().config      // make sure we get a new config, in case the user changed something in the app settings
         requireActivity().updateTextColors(binding.videoHolder)
+        binding.mediaCaption.applyCaptionTextColors()
         val allowVideoGestures = mConfig.allowVideoGestures
         mTextureView.beGoneIf(mConfig.gestureVideoPlayer || mIsPanorama)
         binding.videoSurfaceFrame.beGoneIf(mTextureView.isGone())
@@ -640,6 +644,35 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
             binding.videoDetails.beGone()
         }
     }
+
+    private fun initMediaNote() {
+        val ctx = context ?: return
+        binding.mediaCaption.onEditClicked = {
+            listener?.onEditNoteRequested(mMedium)
+        }
+        binding.mediaCaption.onVisibilityHiddenChanged = {
+            listener?.onNoteStateChanged()
+        }
+        (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
+
+        if (!MediaNoteHelper.isSupported(ctx, mMedium.path)) {
+            binding.mediaCaption.setNote(null)
+            return
+        }
+
+        ensureBackgroundThread {
+            val note = MediaNoteHelper.readNote(ctx, mMedium.path, mMedium.modified, mMedium.size)
+            activity?.runOnUiThread {
+                if (isAdded) {
+                    binding.mediaCaption.setNote(note)
+                    binding.mediaCaption.applyCaptionTextColors()
+                    listener?.onNoteStateChanged()
+                }
+            }
+        }
+    }
+
+    override fun getMediaCaptionView(): MediaCaptionView? = if (isAdded) binding.mediaCaption else null
 
     private fun initTimeHolder() {
         mTimeHolder.beGoneIf(mIsFullscreen)

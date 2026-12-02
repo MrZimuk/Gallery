@@ -103,6 +103,13 @@ object ShowAllCache {
         }
     }
 
+    fun updateSize(path: String, newSize: Long) {
+        val items = cachedMedia ?: return
+        items.firstOrNull { (it as? Medium)?.path.equals(path, ignoreCase = true) }?.let {
+            (it as? Medium)?.size = newSize
+        }
+    }
+
     fun clear() {
         Log.e("GALLERY_BENCH", "ShowAllCache: cleared cache")
         cachedMedia = null

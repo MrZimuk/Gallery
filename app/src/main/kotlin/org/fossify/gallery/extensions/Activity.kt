@@ -41,10 +41,12 @@ import org.fossify.gallery.activities.SettingsActivity
 import org.fossify.gallery.activities.SimpleActivity
 import org.fossify.gallery.activities.VideoPlayerActivity
 import org.fossify.gallery.dialogs.AllFilesPermissionDialog
+import org.fossify.gallery.dialogs.MediaNoteBottomSheetDialog
 import org.fossify.gallery.dialogs.PickDirectoryDialog
 import org.fossify.gallery.dialogs.ResizeMultipleImagesDialog
 import org.fossify.gallery.dialogs.ResizeWithPathDialog
 import org.fossify.gallery.helpers.DIRECTORY
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.RECYCLE_BIN
 import org.fossify.gallery.helpers.TEMP_FOLDER_NAME
 import org.fossify.gallery.helpers.TYPE_GIFS
@@ -96,6 +98,9 @@ fun Activity.launchGesturePlayer(path: String, extras: HashMap<String, Boolean> 
         runOnUiThread {
             Intent(applicationContext, VideoPlayerActivity::class.java).apply {
                 setDataAndType(newUri, mimeType)
+                if (!path.startsWith("content://")) {
+                    putExtra(REAL_FILE_PATH, path)
+                }
                 for ((key, value) in extras) putExtra(key, value)
                 startActivity(this)
             }
@@ -1136,4 +1141,197 @@ fun Activity.proposeNewFilePath(uri: Uri): Pair<String, Boolean> {
     }
 
     return Pair(newPath, shouldAppendFilename)
+}
+
+fun BaseSimpleActivity.editMediaNote(
+    pathOrUri: String,
+    cachedNote: String? = null,
+    onSaved: (newNote: String?) -> Unit
+) {
+    if (!MediaNoteHelper.isSupported(this, pathOrUri)) {
+        val msg = if (MediaNoteHelper.isNoteIgnored(this, pathOrUri)) {
+            R.string.note_folder_ignored
+        } else {
+            R.string.note_unsupported_format
+        }
+        toast(msg)
+        return
+    }
+
+    val fsPath = if (pathOrUri.startsWith("content://")) {
+        getRealPathFromURI(Uri.parse(pathOrUri))
+    } else {
+        pathOrUri
+    }
+
+    if (fsPath != null && File(fsPath).exists()) {
+        if (needsStupidWritePermissions(fsPath)) {
+            handleSAFDialog(fsPath) { granted ->
+                if (granted) openSingleNoteEditor(pathOrUri, cachedNote, onSaved)
+            }
+        } else {
+            ensureWritablePath(fsPath, confirmOverwrite = false) {
+                openSingleNoteEditor(pathOrUri, cachedNote, onSaved)
+            }
+        }
+    } else {
+        openSingleNoteEditor(pathOrUri, cachedNote, onSaved)
+    }
+}
+
+private fun BaseSimpleActivity.openSingleNoteEditor(
+    pathOrUri: String,
+    cachedNote: String?,
+    onSaved: (newNote: String?) -> Unit
+) {
+    ensureBackgroundThread {
+        val existingNote = cachedNote ?: MediaNoteHelper.readNote(applicationContext, pathOrUri)
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            MediaNoteBottomSheetDialog(this, initialNote = existingNote) { _, newText ->
+                saveSingleMediaNote(pathOrUri, newText, onSaved)
+            }
+        }
+    }
+}
+
+private fun BaseSimpleActivity.saveSingleMediaNote(
+    pathOrUri: String,
+    newText: String?,
+    onSaved: (newNote: String?) -> Unit
+) {
+    ensureBackgroundThread {
+        val result = MediaNoteHelper.writeNote(applicationContext, pathOrUri, newText)
+        runOnUiThread {
+            if (result.success) {
+                MediaActivity.mFullscreenMediaModified = true
+                MediaActivity.mFullscreenNotesModified = true
+                toast(if (newText.isNullOrBlank()) R.string.note_cleared else R.string.note_saved)
+                onSaved(newText)
+            } else {
+                toast(result.errorMessage ?: getString(R.string.note_save_failed))
+            }
+        }
+    }
+}
+
+fun BaseSimpleActivity.editBulkMediaNotes(
+    media: List<Medium>,
+    onCompleted: () -> Unit
+) {
+    val supported = media.filter { MediaNoteHelper.isSupported(this, it.path) }
+    val skippedCount = media.size - supported.size
+    if (supported.isEmpty()) {
+        val hasIgnored = media.any { MediaNoteHelper.isNoteIgnored(this, it.path) }
+        toast(if (hasIgnored) R.string.note_folder_ignored else R.string.note_unsupported_format)
+        return
+    }
+
+    if (supported.size == 1) {
+        editMediaNote(supported.first().path) { onCompleted() }
+        return
+    }
+
+    requestBulkNoteWriteAccess(supported) {
+        launchBulkNoteEditor(supported, skippedCount, onCompleted)
+    }
+}
+
+private fun BaseSimpleActivity.requestBulkNoteWriteAccess(
+    supported: List<Medium>,
+    onGranted: () -> Unit
+) {
+    val safPath = supported.firstOrNull { needsStupidWritePermissions(it.path) }?.path
+    if (safPath != null) {
+        handleSAFDialog(safPath) { granted -> if (granted) onGranted() }
+        return
+    }
+
+    if (!isRPlus() || isExternalStorageManager()) {
+        onGranted()
+        return
+    }
+
+    val uris = getFileUrisFromFileDirItems(ArrayList(supported.map { it.toFileDirItem() }))
+    updateSDK30Uris(uris) { success ->
+        if (!success) return@updateSDK30Uris
+        val sdk30SafPath = supported.firstOrNull { isAccessibleWithSAFSdk30(it.path) }?.path
+        if (sdk30SafPath != null) {
+            handleSAFDialogSdk30(sdk30SafPath) { granted -> if (granted) onGranted() }
+        } else {
+            onGranted()
+        }
+    }
+}
+
+private fun BaseSimpleActivity.launchBulkNoteEditor(
+    supported: List<Medium>,
+    skippedCount: Int,
+    onCompleted: () -> Unit
+) {
+    ensureBackgroundThread {
+        val existingNotes = supported.map {
+            MediaNoteHelper.readNote(applicationContext, it.path, it.modified, it.size)
+        }
+        val commonNote = existingNotes.firstOrNull()?.takeIf { first ->
+            first.isNotBlank() && existingNotes.all { it == first }
+        }
+        runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
+            MediaNoteBottomSheetDialog(
+                activity = this,
+                initialNote = commonNote,
+                bulkItemCount = supported.size,
+                skippedUnsupportedCount = skippedCount
+            ) { mode, inputText ->
+                applyBulkMediaNotes(supported, existingNotes, mode, inputText, onCompleted)
+            }
+        }
+    }
+}
+
+private fun BaseSimpleActivity.applyBulkMediaNotes(
+    supported: List<Medium>,
+    existingNotes: List<String?>,
+    mode: MediaNoteBottomSheetDialog.BulkMode,
+    inputText: String?,
+    onCompleted: () -> Unit
+) {
+    ensureBackgroundThread {
+        var updatedCount = 0
+        for ((idx, medium) in supported.withIndex()) {
+            val targetNote = resolveBulkTargetNote(existingNotes[idx], mode, inputText) ?: continue
+            val noteToWrite = targetNote.ifEmpty { null }
+            val result = MediaNoteHelper.writeNote(applicationContext, medium.path, noteToWrite)
+            if (result.success) {
+                updatedCount++
+                if (result.newSize > 0L) medium.size = result.newSize
+            }
+        }
+        runOnUiThread {
+            val message = if (updatedCount > 0) {
+                resources.getQuantityString(R.plurals.notes_updated_count, updatedCount, updatedCount)
+            } else {
+                getString(R.string.note_save_failed)
+            }
+            toast(message)
+            onCompleted()
+        }
+    }
+}
+
+private fun resolveBulkTargetNote(
+    previous: String?,
+    mode: MediaNoteBottomSheetDialog.BulkMode,
+    inputText: String?
+): String? {
+    return when (mode) {
+        MediaNoteBottomSheetDialog.BulkMode.CLEAR -> ""
+        MediaNoteBottomSheetDialog.BulkMode.REPLACE -> inputText ?: ""
+        MediaNoteBottomSheetDialog.BulkMode.APPEND -> {
+            if (inputText.isNullOrBlank()) null
+            else if (previous.isNullOrBlank()) inputText
+            else "$previous\n$inputText"
+        }
+    }
 }

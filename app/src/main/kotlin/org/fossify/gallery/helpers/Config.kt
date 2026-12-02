@@ -12,12 +12,27 @@ import org.fossify.commons.helpers.SORT_DESCENDING
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.gallery.R
 import org.fossify.gallery.models.AlbumCover
+import java.io.File
 import java.util.Arrays
 import java.util.Locale
 
 class Config(context: Context) : BaseConfig(context) {
     companion object {
         fun newInstance(context: Context) = Config(context)
+
+        fun isFolderMatch(folderPath: String, ignoredFolders: Set<String>): Boolean {
+            if (ignoredFolders.isEmpty() || folderPath.isEmpty()) return false
+            val target = folderPath.trimEnd('/', '\\')
+            if (target.isEmpty()) return false
+            return ignoredFolders.any { rawIgnored ->
+                val base = rawIgnored.trimEnd('/', '\\')
+                base.isNotEmpty() && (
+                    target.equals(base, ignoreCase = true) ||
+                        target.startsWith("$base/", ignoreCase = true) ||
+                        target.startsWith("$base\\", ignoreCase = true)
+                    )
+            }
+        }
     }
 
     var directorySorting: Int
@@ -105,6 +120,35 @@ class Config(context: Context) : BaseConfig(context) {
         val currPinnedFolders = HashSet<String>(pinnedFolders)
         currPinnedFolders.removeAll(paths)
         pinnedFolders = currPinnedFolders
+    }
+
+    var noteIgnoredFolders: Set<String>
+        get() = prefs.getStringSet(NOTE_IGNORED_FOLDERS, HashSet()) ?: emptySet()
+        set(folders) = prefs.edit()
+            .remove(NOTE_IGNORED_FOLDERS)
+            .putStringSet(NOTE_IGNORED_FOLDERS, folders.filter { it.isNotEmpty() }.toHashSet())
+            .apply()
+
+    fun addNoteIgnoredFolders(paths: Set<String>) {
+        val updated = HashSet(noteIgnoredFolders)
+        updated.addAll(paths.filter { it.isNotEmpty() })
+        noteIgnoredFolders = updated
+    }
+
+    fun removeNoteIgnoredFolders(paths: Set<String>) {
+        val updated = HashSet(noteIgnoredFolders)
+        updated.removeAll(paths)
+        noteIgnoredFolders = updated
+    }
+
+    fun isFolderNoteIgnored(folderPath: String): Boolean {
+        return isFolderMatch(folderPath, noteIgnoredFolders)
+    }
+
+    fun isPathNoteIgnored(filePath: String): Boolean {
+        if (filePath.isEmpty() || noteIgnoredFolders.isEmpty()) return false
+        val parent = File(filePath).parent ?: return false
+        return isFolderNoteIgnored(parent)
     }
 
     fun addExcludedFolder(path: String) {

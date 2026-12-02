@@ -47,6 +47,7 @@ import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.FragmentHolderBinding
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.extensions.editMediaNote
 import org.fossify.gallery.extensions.hideSystemUI
 import org.fossify.gallery.extensions.openEditor
 import org.fossify.gallery.extensions.openPath
@@ -58,6 +59,7 @@ import org.fossify.gallery.fragments.PhotoFragment
 import org.fossify.gallery.fragments.VideoFragment
 import org.fossify.gallery.fragments.ViewPagerFragment
 import org.fossify.gallery.helpers.BOTTOM_ACTION_EDIT
+import org.fossify.gallery.helpers.BOTTOM_ACTION_EDIT_NOTE
 import org.fossify.gallery.helpers.BOTTOM_ACTION_PROPERTIES
 import org.fossify.gallery.helpers.BOTTOM_ACTION_SET_AS
 import org.fossify.gallery.helpers.BOTTOM_ACTION_SHARE
@@ -65,6 +67,7 @@ import org.fossify.gallery.helpers.BOTTOM_ACTION_SHOW_ON_MAP
 import org.fossify.gallery.helpers.IS_IN_RECYCLE_BIN
 import org.fossify.gallery.helpers.IS_VIEW_INTENT
 import org.fossify.gallery.helpers.MEDIUM
+import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.PATH
 import org.fossify.gallery.helpers.SHOW_FAVORITES
 import org.fossify.gallery.helpers.SKIP_AUTHENTICATION
@@ -126,8 +129,19 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
 
     fun refreshMenuItems() {
         val visibleBottomActions = if (config.bottomActions) config.visibleBottomActions else 0
+        val noteTarget = mMedium?.path ?: mUri?.toString().orEmpty()
+        val canEditNote = noteTarget.isNotEmpty() && MediaNoteHelper.isSupported(this, noteTarget)
+        val captionView = mFragment?.getMediaCaptionView()
+        val hasNote = captionView?.hasNote() == true
+        val isNoteHidden = captionView?.isHiddenByUser() == true
 
         binding.fragmentViewerToolbar.menu.apply {
+            findItem(R.id.menu_edit_note).apply {
+                isVisible = canEditNote && visibleBottomActions and BOTTOM_ACTION_EDIT_NOTE == 0
+                val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
+                icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
+            }
+            findItem(R.id.menu_show_note).isVisible = isNoteHidden
             findItem(R.id.menu_set_as).isVisible = mMedium?.isImage() == true && visibleBottomActions and BOTTOM_ACTION_SET_AS == 0
             findItem(R.id.menu_edit).isVisible = mMedium?.isImage() == true && mUri?.scheme == "file" && visibleBottomActions and BOTTOM_ACTION_EDIT == 0
             findItem(R.id.menu_properties).isVisible = mUri?.scheme == "file" && visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
@@ -154,6 +168,11 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
                 R.id.menu_open_with -> openPath(mUri!!.toString(), true)
                 R.id.menu_share -> sharePath(mUri!!.toString())
                 R.id.menu_edit -> openEditor(mUri!!.toString())
+                R.id.menu_edit_note -> editCurrentMediaNote()
+                R.id.menu_show_note -> {
+                    mFragment?.getMediaCaptionView()?.restoreVisible()
+                    refreshMenuItems()
+                }
                 R.id.menu_properties -> showProperties()
                 R.id.menu_show_on_map -> showFileOnMap(mUri!!.toString())
                 else -> return@setOnMenuItemClickListener false
@@ -408,6 +427,25 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
         binding.bottomActions.bottomShowOnMap.setOnClickListener {
             showFileOnMap(mUri!!.toString())
         }
+
+        val noteTarget = mMedium?.path ?: mUri?.toString().orEmpty()
+        val canEditNote = noteTarget.isNotEmpty() && MediaNoteHelper.isSupported(this, noteTarget)
+        binding.bottomActions.bottomEditNote.beVisibleIf(
+            visibleBottomActions and BOTTOM_ACTION_EDIT_NOTE != 0 && canEditNote
+        )
+        binding.bottomActions.bottomEditNote.setOnClickListener {
+            editCurrentMediaNote()
+        }
+    }
+
+    private fun editCurrentMediaNote() {
+        val target = mMedium?.path ?: mUri?.toString() ?: return
+        val captionView = mFragment?.getMediaCaptionView()
+        editMediaNote(target, captionView?.currentNote()) { newNote ->
+            captionView?.setNote(newNote, forceShow = true)
+            captionView?.applyCaptionTextColors()
+            refreshMenuItems()
+        }
     }
 
     override fun fragmentClicked() {
@@ -439,4 +477,12 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     override fun isSlideShowActive() = false
 
     override fun isFullScreen() = mIsFullScreen
+
+    override fun onEditNoteRequested(medium: Medium) {
+        editCurrentMediaNote()
+    }
+
+    override fun onNoteStateChanged() {
+        refreshMenuItems()
+    }
 }

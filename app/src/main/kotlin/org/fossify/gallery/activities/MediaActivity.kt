@@ -163,6 +163,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         var mMedia = ArrayList<ThumbnailItem>()
         var mLoadedPath = ""
         var mFullscreenMediaModified = false
+        var mFullscreenNotesModified = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -280,7 +281,12 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 setupAdapter()
             } else if (wasFullscreen && mFullscreenMediaModified) {
                 mFullscreenMediaModified = false
+                mFullscreenNotesModified = false
                 getMediaAdapter()?.updateMedia(mMedia)
+                getMediaAdapter()?.notifyDataSetChanged()
+            } else if (wasFullscreen && mFullscreenNotesModified) {
+                mFullscreenNotesModified = false
+                getMediaAdapter()?.notifyDataSetChanged()
             }
             if (wasFullscreen) {
                 if (!mShowAll) {
