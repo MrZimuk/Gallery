@@ -1028,12 +1028,6 @@ class PhotoFragment : ViewPagerFragment() {
 
     private fun initMediaNote() {
         val ctx = context ?: return
-        binding.mediaCaption.onEditClicked = {
-            listener?.onEditNoteRequested(mMedium)
-        }
-        binding.mediaCaption.onVisibilityHiddenChanged = {
-            listener?.onNoteStateChanged()
-        }
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
 
         val targetPath = getNoteTargetPath()

@@ -302,14 +302,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             val canEditNote =
                 MediaNoteHelper.isSupported(this, currentMedium.path) && !currentMedium.getIsInRecycleBin()
             val hasNote = captionView?.hasNote() == true
-            val isNoteHidden = captionView?.isHiddenByUser() == true
             binding.mediumViewerToolbar.menu.apply {
                 findItem(R.id.menu_edit_note).apply {
                     isVisible = canEditNote && visibleBottomActions and BOTTOM_ACTION_EDIT_NOTE == 0
                     val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
                     icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
                 }
-                findItem(R.id.menu_show_note).isVisible = isNoteHidden
                 findItem(R.id.menu_show_on_map).isVisible = visibleBottomActions and BOTTOM_ACTION_SHOW_ON_MAP == 0
                 findItem(R.id.menu_slideshow).isVisible = visibleBottomActions and BOTTOM_ACTION_SLIDESHOW == 0
                 findItem(R.id.menu_properties).isVisible = visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
@@ -382,7 +380,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_print -> printFile()
                 R.id.menu_edit -> openEditor(getCurrentPath())
                 R.id.menu_edit_note -> editCurrentMediaNote()
-                R.id.menu_show_note -> showCurrentMediaNote()
                 R.id.menu_properties -> showProperties()
                 R.id.menu_show_on_map -> showFileOnMap(getCurrentPath())
                 R.id.menu_rotate_right -> rotateImage(90)
@@ -1102,11 +1099,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
     }
 
-    private fun showCurrentMediaNote() {
-        getCurrentFragment()?.getMediaCaptionView()?.restoreVisible()
-        refreshMenuItems()
-    }
-
     private fun editCurrentMediaNote() {
         val medium = getCurrentMedium() ?: return
         val captionView = getCurrentFragment()?.getMediaCaptionView()
@@ -1525,10 +1517,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     override fun isSlideShowActive() = mIsSlideshowActive
 
     override fun isFullScreen() = mIsFullScreen
-
-    override fun onEditNoteRequested(medium: Medium) {
-        editCurrentMediaNote()
-    }
 
     override fun onNoteStateChanged() {
         refreshMenuItems()

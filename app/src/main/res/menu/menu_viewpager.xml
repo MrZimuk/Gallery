@@ -15,11 +15,6 @@
         android:title="@string/edit_note"
         app:showAsAction="always" />
     <item
-        android:id="@+id/menu_show_note"
-        android:title="@string/show_note"
-        android:visible="false"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/menu_delete"
         android:icon="@drawable/ic_delete_vector"
         android:title="@string/delete"

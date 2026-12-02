@@ -225,10 +225,6 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         binding.videoToolbar.setOnMenuItemClickListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.menu_edit_note -> editCurrentVideoNote()
-                R.id.menu_show_note -> {
-                    binding.mediaCaption.restoreVisible()
-                    refreshNoteMenuItems()
-                }
                 R.id.menu_force_portrait -> toggleOrientation(SCREEN_ORIENTATION_PORTRAIT)
                 R.id.menu_force_landscape -> toggleOrientation(SCREEN_ORIENTATION_LANDSCAPE)
                 R.id.menu_force_landscape_reverse -> toggleOrientation(SCREEN_ORIENTATION_REVERSE_LANDSCAPE)
@@ -387,8 +383,6 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
     private fun initMediaNote() {
         applyProperHorizontalInsets(binding.mediaCaption)
-        binding.mediaCaption.onEditClicked = { editCurrentVideoNote() }
-        binding.mediaCaption.onVisibilityHiddenChanged = { refreshNoteMenuItems() }
 
         val target = getNoteTargetPath()
         if (target.isEmpty() || !MediaNoteHelper.isSupported(this, target)) {
@@ -423,7 +417,6 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         val target = getNoteTargetPath()
         val canEditNote = target.isNotEmpty() && MediaNoteHelper.isSupported(this, target)
         val hasNote = binding.mediaCaption.hasNote()
-        val isHidden = binding.mediaCaption.isHiddenByUser()
 
         binding.videoToolbar.menu.apply {
             findItem(R.id.menu_edit_note)?.apply {
@@ -431,7 +424,6 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
                 val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
                 icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
             }
-            findItem(R.id.menu_show_note)?.isVisible = isHidden
         }
     }
 

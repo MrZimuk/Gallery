@@ -258,7 +258,6 @@
     <string name="edit_note_count">Edit note (%d items)</string>
     <string name="note_hint">Add a note…</string>
     <string name="show_note">Show note</string>
-    <string name="hide_note">Hide note</string>
     <string name="clear_note">Clear</string>
     <string name="note_mode_replace">Replace</string>
     <string name="note_mode_append">Append</string>
@@ -287,6 +286,15 @@
         <item quantity="one">Notes enabled for %d folder</item>
         <item quantity="other">Notes enabled for %d folders</item>
     </plurals>
+    <string name="media_notes">Media notes</string>
+    <string name="note_caption_height_label">Caption box height</string>
+    <string name="note_caption_height_compact">Compact</string>
+    <string name="note_caption_height_medium">Medium</string>
+    <string name="note_caption_height_tall">Tall</string>
+    <string name="note_caption_height_very_tall">Very tall</string>
+    <string name="note_caption_corner_label">Minimized note button position</string>
+    <string name="note_corner_bottom_left">Bottom-left</string>
+    <string name="note_corner_bottom_right">Bottom-right</string>
 
     <!-- Errors -->
     <string name="failed_to_load_media">Failed to load media.</string>

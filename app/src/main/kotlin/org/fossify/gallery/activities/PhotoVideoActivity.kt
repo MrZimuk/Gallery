@@ -133,7 +133,6 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
         val canEditNote = noteTarget.isNotEmpty() && MediaNoteHelper.isSupported(this, noteTarget)
         val captionView = mFragment?.getMediaCaptionView()
         val hasNote = captionView?.hasNote() == true
-        val isNoteHidden = captionView?.isHiddenByUser() == true
 
         binding.fragmentViewerToolbar.menu.apply {
             findItem(R.id.menu_edit_note).apply {
@@ -141,7 +140,6 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
                 val iconRes = if (hasNote) R.drawable.ic_note_filled_vector else R.drawable.ic_note_vector
                 icon = resources.getColoredDrawableWithColor(iconRes, Color.WHITE)
             }
-            findItem(R.id.menu_show_note).isVisible = isNoteHidden
             findItem(R.id.menu_set_as).isVisible = mMedium?.isImage() == true && visibleBottomActions and BOTTOM_ACTION_SET_AS == 0
             findItem(R.id.menu_edit).isVisible = mMedium?.isImage() == true && mUri?.scheme == "file" && visibleBottomActions and BOTTOM_ACTION_EDIT == 0
             findItem(R.id.menu_properties).isVisible = mUri?.scheme == "file" && visibleBottomActions and BOTTOM_ACTION_PROPERTIES == 0
@@ -169,10 +167,6 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
                 R.id.menu_share -> sharePath(mUri!!.toString())
                 R.id.menu_edit -> openEditor(mUri!!.toString())
                 R.id.menu_edit_note -> editCurrentMediaNote()
-                R.id.menu_show_note -> {
-                    mFragment?.getMediaCaptionView()?.restoreVisible()
-                    refreshMenuItems()
-                }
                 R.id.menu_properties -> showProperties()
                 R.id.menu_show_on_map -> showFileOnMap(mUri!!.toString())
                 else -> return@setOnMenuItemClickListener false
@@ -477,10 +471,6 @@ open class PhotoVideoActivity : BaseViewerActivity(), ViewPagerFragment.Fragment
     override fun isSlideShowActive() = false
 
     override fun isFullScreen() = mIsFullScreen
-
-    override fun onEditNoteRequested(medium: Medium) {
-        editCurrentMediaNote()
-    }
 
     override fun onNoteStateChanged() {
         refreshMenuItems()

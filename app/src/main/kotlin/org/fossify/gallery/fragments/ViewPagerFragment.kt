@@ -44,8 +44,6 @@ abstract class ViewPagerFragment : Fragment() {
 
         fun isFullScreen(): Boolean
 
-        fun onEditNoteRequested(medium: Medium) {}
-
         fun onNoteStateChanged() {}
     }
 

@@ -151,6 +151,14 @@ class Config(context: Context) : BaseConfig(context) {
         return isFolderNoteIgnored(parent)
     }
 
+    var noteCaptionHeight: Int
+        get() = prefs.getInt(NOTE_CAPTION_HEIGHT, NOTE_CAPTION_HEIGHT_MEDIUM)
+        set(height) = prefs.edit().putInt(NOTE_CAPTION_HEIGHT, height).apply()
+
+    var noteCaptionCorner: Int
+        get() = prefs.getInt(NOTE_CAPTION_CORNER, NOTE_CORNER_BOTTOM_LEFT)
+        set(corner) = prefs.edit().putInt(NOTE_CAPTION_CORNER, corner).apply()
+
     fun addExcludedFolder(path: String) {
         addExcludedFolders(HashSet<String>(Arrays.asList(path)))
     }

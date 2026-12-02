@@ -98,6 +98,8 @@ class SettingsActivity : SimpleActivity() {
         setupShowExtendedDetails()
         setupHideExtendedDetails()
         setupManageExtendedDetails()
+        setupNoteCaptionHeight()
+        setupNoteCaptionCorner()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
         setupUseRecycleBin()
@@ -120,6 +122,7 @@ class SettingsActivity : SimpleActivity() {
             binding.settingsFullscreenMediaLabel,
             binding.settingsDeepZoomableImagesLabel,
             binding.settingsExtendedDetailsLabel,
+            binding.settingsMediaNotesLabel,
             binding.settingsSecurityLabel,
             binding.settingsFileOperationsLabel,
             binding.settingsBottomActionsLabel,
@@ -656,6 +659,55 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
+    private fun setupNoteCaptionHeight() {
+        binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
+        binding.settingsNoteCaptionHeightHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(NOTE_CAPTION_HEIGHT_COMPACT, getString(R.string.note_caption_height_compact)),
+                RadioItem(NOTE_CAPTION_HEIGHT_MEDIUM, getString(R.string.note_caption_height_medium)),
+                RadioItem(NOTE_CAPTION_HEIGHT_TALL, getString(R.string.note_caption_height_tall)),
+                RadioItem(NOTE_CAPTION_HEIGHT_VERY_TALL, getString(R.string.note_caption_height_very_tall))
+            )
+
+            RadioGroupDialog(this@SettingsActivity, items, config.noteCaptionHeight) {
+                config.noteCaptionHeight = it as Int
+                binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
+            }
+        }
+    }
+
+    private fun getNoteCaptionHeightText() = getString(
+        when (config.noteCaptionHeight) {
+            NOTE_CAPTION_HEIGHT_COMPACT -> R.string.note_caption_height_compact
+            NOTE_CAPTION_HEIGHT_TALL -> R.string.note_caption_height_tall
+            NOTE_CAPTION_HEIGHT_VERY_TALL -> R.string.note_caption_height_very_tall
+            else -> R.string.note_caption_height_medium
+        }
+    )
+
+    private fun setupNoteCaptionCorner() {
+        binding.settingsNoteCaptionCorner.text = getNoteCaptionCornerText()
+        binding.settingsNoteCaptionCornerHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(NOTE_CORNER_BOTTOM_LEFT, getString(R.string.note_corner_bottom_left)),
+                RadioItem(NOTE_CORNER_BOTTOM_RIGHT, getString(R.string.note_corner_bottom_right))
+            )
+
+            RadioGroupDialog(this@SettingsActivity, items, config.noteCaptionCorner) {
+                config.noteCaptionCorner = it as Int
+                binding.settingsNoteCaptionCorner.text = getNoteCaptionCornerText()
+            }
+        }
+    }
+
+    private fun getNoteCaptionCornerText() = getString(
+        if (config.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT) {
+            R.string.note_corner_bottom_right
+        } else {
+            R.string.note_corner_bottom_left
+        }
+    )
+
     private fun setupScreenRotation() {
         binding.settingsScreenRotation.text = getScreenRotationText()
         binding.settingsScreenRotationHolder.setOnClickListener {
@@ -959,6 +1011,9 @@ class SettingsActivity : SimpleActivity() {
                 put(GROUP_BY, config.groupBy)
                 put(GROUP_DIRECT_SUBFOLDERS, config.groupDirectSubfolders)
                 put(PINNED_FOLDERS, TextUtils.join(",", config.pinnedFolders))
+                put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
+                put(NOTE_CAPTION_HEIGHT, config.noteCaptionHeight)
+                put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
                 put(DIR_COLUMN_CNT, config.dirColumnCnt)
@@ -1105,6 +1160,9 @@ class SettingsActivity : SimpleActivity() {
                 GROUP_BY -> config.groupBy = value.toInt()
                 GROUP_DIRECT_SUBFOLDERS -> config.groupDirectSubfolders = value.toBoolean()
                 PINNED_FOLDERS -> config.addPinnedFolders(value.toStringSet())
+                NOTE_IGNORED_FOLDERS -> config.addNoteIgnoredFolders(value.toStringSet())
+                NOTE_CAPTION_HEIGHT -> config.noteCaptionHeight = value.toInt()
+                NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()
                 DIR_COLUMN_CNT -> config.dirColumnCnt = value.toInt()

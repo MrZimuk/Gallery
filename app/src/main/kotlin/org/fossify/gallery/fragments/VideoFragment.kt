@@ -647,12 +647,6 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
 
     private fun initMediaNote() {
         val ctx = context ?: return
-        binding.mediaCaption.onEditClicked = {
-            listener?.onEditNoteRequested(mMedium)
-        }
-        binding.mediaCaption.onVisibilityHiddenChanged = {
-            listener?.onNoteStateChanged()
-        }
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
 
         if (!MediaNoteHelper.isSupported(ctx, mMedium.path)) {

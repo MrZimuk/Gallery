@@ -1,6 +1,9 @@
 package org.fossify.gallery.dialogs
 
+import android.annotation.SuppressLint
+import android.content.res.Configuration
 import android.graphics.drawable.LayerDrawable
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -82,6 +85,12 @@ class MediaNoteBottomSheetDialog(
                 mediaNoteInput.setSelection(initialNote.length)
             }
 
+            val metrics = activity.resources.displayMetrics
+            val isLandscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val heightRatio = if (isLandscape) LANDSCAPE_HEIGHT_RATIO else PORTRAIT_HEIGHT_RATIO
+            mediaNoteInput.maxHeight = (metrics.heightPixels * heightRatio).toInt()
+            setupInputTouchScroll()
+
             mediaNoteBulkModeGroup.setOnCheckedChangeListener { _, checkedId ->
                 val isClear = checkedId == R.id.media_note_mode_clear
                 mediaNoteInputLayout.beVisibleIf(!isClear)
@@ -124,11 +133,33 @@ class MediaNoteBottomSheetDialog(
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
+        dialog.behavior.isDraggable = false
         dialog.setOnShowListener {
             if (binding.mediaNoteInputLayout.visibility == android.view.View.VISIBLE) {
                 activity.showKeyboard(binding.mediaNoteInput)
             }
         }
         dialog.show()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun setupInputTouchScroll() {
+        binding.mediaNoteInput.setOnTouchListener { view, event ->
+            val canScroll = view.canScrollVertically(-1) || view.canScrollVertically(1)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    if (canScroll) view.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            false
+        }
+    }
+
+    companion object {
+        private const val LANDSCAPE_HEIGHT_RATIO = 0.30f
+        private const val PORTRAIT_HEIGHT_RATIO = 0.42f
     }
 }

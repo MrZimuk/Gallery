@@ -3,6 +3,7 @@ package org.fossify.gallery.views
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.widget.FrameLayout
@@ -11,6 +12,11 @@ import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.LayoutMediaCaptionBinding
+import org.fossify.gallery.extensions.config
+import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_COMPACT
+import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_TALL
+import org.fossify.gallery.helpers.NOTE_CAPTION_HEIGHT_VERY_TALL
+import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
 import kotlin.math.min
 
 class CaptionScrollView @JvmOverloads constructor(
@@ -20,18 +26,25 @@ class CaptionScrollView @JvmOverloads constructor(
 ) : NestedScrollView(context, attrs, defStyleAttr) {
 
     companion object {
-        private const val MAX_HEIGHT_SCREEN_RATIO = 0.28f
+        const val DEFAULT_HEIGHT_RATIO = 0.40f
     }
 
+    var heightRatio: Float = DEFAULT_HEIGHT_RATIO
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val maxDimen = resources.getDimensionPixelSize(R.dimen.media_caption_max_height)
-        val screenMax = (resources.displayMetrics.heightPixels * MAX_HEIGHT_SCREEN_RATIO).toInt()
-        val cappedMax = min(maxDimen, screenMax).coerceAtLeast(1)
+        val minFloor = resources.getDimensionPixelSize(R.dimen.media_caption_min_height)
+        val screenMax = (resources.displayMetrics.heightPixels * heightRatio).toInt().coerceAtLeast(minFloor)
         val mode = MeasureSpec.getMode(heightMeasureSpec)
         val size = MeasureSpec.getSize(heightMeasureSpec)
         val cappedSpec = when (mode) {
-            MeasureSpec.AT_MOST, MeasureSpec.EXACTLY -> MeasureSpec.makeMeasureSpec(min(size, cappedMax), mode)
-            else -> MeasureSpec.makeMeasureSpec(cappedMax, MeasureSpec.AT_MOST)
+            MeasureSpec.AT_MOST, MeasureSpec.EXACTLY -> MeasureSpec.makeMeasureSpec(min(size, screenMax), mode)
+            else -> MeasureSpec.makeMeasureSpec(screenMax, MeasureSpec.AT_MOST)
         }
         super.onMeasure(widthMeasureSpec, cappedSpec)
     }
@@ -70,15 +83,12 @@ class MediaCaptionView @JvmOverloads constructor(
         private set
 
     private var currentText: String? = null
-    private var hiddenByUser = false
-
-    var onEditClicked: (() -> Unit)? = null
-    var onVisibilityHiddenChanged: ((isHiddenByUser: Boolean) -> Unit)? = null
 
     init {
         beGone()
+        applyPreferences()
 
-        binding.mediaCaptionCollapsedRow.setOnClickListener {
+        binding.mediaCaptionMinimizedButton.setOnClickListener {
             if (!currentText.isNullOrBlank()) {
                 setState(DisplayState.EXPANDED)
             }
@@ -90,22 +100,10 @@ class MediaCaptionView @JvmOverloads constructor(
             }
         }
 
-        binding.mediaCaptionCollapseIcon.setOnClickListener {
+        binding.mediaCaptionExpandedCard.setOnClickListener {
             if (!currentText.isNullOrBlank()) {
                 setState(DisplayState.COLLAPSED)
             }
-        }
-
-        binding.mediaCaptionEditButton.setOnClickListener {
-            onEditClicked?.invoke()
-        }
-
-        binding.mediaCaptionCollapsedClose.setOnClickListener {
-            hideForSession()
-        }
-
-        binding.mediaCaptionExpandedClose.setOnClickListener {
-            hideForSession()
         }
     }
 
@@ -113,27 +111,16 @@ class MediaCaptionView @JvmOverloads constructor(
         val normalized = note?.trimEnd()?.takeIf { it.isNotBlank() }
         currentText = normalized
         if (normalized == null) {
-            hiddenByUser = false
             state = DisplayState.HIDDEN
             beGone()
-            onVisibilityHiddenChanged?.invoke(false)
             return
         }
 
-        val singleLine = normalized.replace('\n', ' ')
-        binding.mediaCaptionCollapsedText.text = singleLine
         binding.mediaCaptionExpandedText.text = normalized
+        applyPreferences()
 
-        if (forceShow) {
-            hiddenByUser = false
+        if (forceShow || state == DisplayState.HIDDEN) {
             setState(DisplayState.EXPANDED)
-            onVisibilityHiddenChanged?.invoke(false)
-        } else if (hiddenByUser) {
-            state = DisplayState.HIDDEN
-            beGone()
-        } else if (state == DisplayState.HIDDEN) {
-            setState(DisplayState.EXPANDED)
-            onVisibilityHiddenChanged?.invoke(false)
         } else {
             applyState()
         }
@@ -143,27 +130,32 @@ class MediaCaptionView @JvmOverloads constructor(
 
     fun currentNote(): String? = currentText
 
-    fun isHiddenByUser(): Boolean = hasNote() && hiddenByUser
-
     fun applyCaptionTextColors() {
         val textColor = context.getColor(org.fossify.commons.R.color.theme_dark_text_color)
-        binding.mediaCaptionCollapsedText.setTextColor(textColor)
         binding.mediaCaptionExpandedText.setTextColor(textColor)
+        binding.mediaCaptionMinimizedButton.setColorFilter(textColor)
+        applyPreferences()
     }
 
-    fun restoreVisible() {
-        if (!currentText.isNullOrBlank()) {
-            hiddenByUser = false
-            setState(DisplayState.EXPANDED)
-            onVisibilityHiddenChanged?.invoke(false)
+    fun applyPreferences() {
+        val cfg = context.config
+        binding.mediaCaptionScroll.heightRatio = when (cfg.noteCaptionHeight) {
+            NOTE_CAPTION_HEIGHT_COMPACT -> RATIO_COMPACT
+            NOTE_CAPTION_HEIGHT_TALL -> RATIO_TALL
+            NOTE_CAPTION_HEIGHT_VERY_TALL -> RATIO_VERY_TALL
+            else -> CaptionScrollView.DEFAULT_HEIGHT_RATIO
         }
-    }
 
-    private fun hideForSession() {
-        hiddenByUser = true
-        state = DisplayState.HIDDEN
-        beGone()
-        onVisibilityHiddenChanged?.invoke(true)
+        val targetGravity = if (cfg.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT) {
+            Gravity.BOTTOM or Gravity.END
+        } else {
+            Gravity.BOTTOM or Gravity.START
+        }
+        val params = binding.mediaCaptionMinimizedButton.layoutParams as LayoutParams
+        if (params.gravity != targetGravity) {
+            params.gravity = targetGravity
+            binding.mediaCaptionMinimizedButton.layoutParams = params
+        }
     }
 
     private fun setState(newState: DisplayState) {
@@ -176,15 +168,21 @@ class MediaCaptionView @JvmOverloads constructor(
             DisplayState.HIDDEN -> beGone()
             DisplayState.COLLAPSED -> {
                 beVisible()
-                binding.mediaCaptionCollapsedRow.beVisible()
-                binding.mediaCaptionExpandedRow.beGone()
+                binding.mediaCaptionMinimizedButton.beVisible()
+                binding.mediaCaptionExpandedCard.beGone()
             }
             DisplayState.EXPANDED -> {
                 beVisible()
-                binding.mediaCaptionCollapsedRow.beGone()
-                binding.mediaCaptionExpandedRow.beVisible()
+                binding.mediaCaptionMinimizedButton.beGone()
+                binding.mediaCaptionExpandedCard.beVisible()
                 binding.mediaCaptionScroll.scrollTo(0, 0)
             }
         }
+    }
+
+    companion object {
+        private const val RATIO_COMPACT = 0.25f
+        private const val RATIO_TALL = 0.55f
+        private const val RATIO_VERY_TALL = 0.70f
     }
 }
