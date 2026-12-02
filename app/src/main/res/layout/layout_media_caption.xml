@@ -11,7 +11,7 @@
         android:layout_gravity="bottom|start"
         android:background="@drawable/media_caption_circle_background"
         android:contentDescription="@string/show_note"
-        android:padding="@dimen/medium_margin"
+        android:padding="@dimen/normal_margin"
         android:src="@drawable/ic_note_filled_vector"
         android:visibility="gone"
         tools:visibility="visible" />
