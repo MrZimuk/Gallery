@@ -809,17 +809,17 @@
             </RelativeLayout>
 
             <RelativeLayout
-                android:id="@+id/settings_note_align_vertical_video_top_holder"
+                android:id="@+id/settings_note_align_vertical_media_top_holder"
                 style="@style/SettingsHolderSwitchStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <org.fossify.commons.views.MyMaterialSwitch
-                    android:id="@+id/settings_note_align_vertical_video_top"
+                    android:id="@+id/settings_note_align_vertical_media_top"
                     style="@style/SettingsSwitchStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/note_align_vertical_video_top" />
+                    android:text="@string/note_align_vertical_media_top" />
 
             </RelativeLayout>
 

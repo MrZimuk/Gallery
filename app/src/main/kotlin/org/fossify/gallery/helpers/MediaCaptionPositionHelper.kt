@@ -11,7 +11,7 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.views.MediaCaptionView
 
 internal object MediaCaptionPositionHelper {
-    private const val ZOOM_TOLERANCE = 1.02f
+    const val ZOOM_TOLERANCE = 1.02f
     private const val ANIM_DURATION_MS = 150L
 
     fun updateVerticalVideoAlignment(
@@ -23,10 +23,36 @@ internal object MediaCaptionPositionHelper {
         vararg mediaViews: View,
         animate: Boolean = false
     ) {
+        updateVerticalMediaAlignment(
+            viewerActivity = viewerActivity,
+            isFullscreen = isFullscreen,
+            mediaWidth = videoSize.x,
+            mediaHeight = videoSize.y,
+            isZoomedOut = viewportView.controller.state.zoom <= ZOOM_TOLERANCE,
+            captionView = captionView,
+            viewportView = viewportView,
+            mediaViews = mediaViews,
+            animate = animate
+        )
+    }
+
+    fun updateVerticalMediaAlignment(
+        viewerActivity: BaseViewerActivity?,
+        isFullscreen: Boolean,
+        mediaWidth: Int,
+        mediaHeight: Int,
+        isZoomedOut: Boolean,
+        captionView: MediaCaptionView,
+        viewportView: View,
+        vararg mediaViews: View,
+        animate: Boolean = false
+    ) {
         val targetShift = computeShiftUpPx(
             viewerActivity = viewerActivity,
             isFullscreen = isFullscreen,
-            videoSize = videoSize,
+            mediaWidth = mediaWidth,
+            mediaHeight = mediaHeight,
+            isZoomedOut = isZoomedOut,
             captionView = captionView,
             viewportView = viewportView
         )
@@ -43,20 +69,22 @@ internal object MediaCaptionPositionHelper {
         }
     }
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "LongParameterList")
     private fun computeShiftUpPx(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
-        videoSize: Point,
+        mediaWidth: Int,
+        mediaHeight: Int,
+        isZoomedOut: Boolean,
         captionView: MediaCaptionView,
-        viewportView: GestureFrameLayout
+        viewportView: View
     ): Float {
         val context = viewportView.context
-        if (!context.config.noteAlignVerticalVideoTop) return 0f
+        if (!context.config.noteAlignVerticalMediaTop) return 0f
         if (context.resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return 0f
         if (captionView.state != MediaCaptionView.DisplayState.EXPANDED) return 0f
-        if (videoSize.x <= 1 || videoSize.y < videoSize.x) return 0f
-        if (viewportView.controller.state.zoom > ZOOM_TOLERANCE) return 0f
+        if (mediaWidth <= 1 || mediaHeight < mediaWidth) return 0f
+        if (!isZoomedOut) return 0f
 
         val viewportWidth = viewportView.width
         val viewportHeight = viewportView.height
@@ -64,7 +92,7 @@ internal object MediaCaptionPositionHelper {
 
         val displayedHeight = minOf(
             viewportHeight.toFloat(),
-            viewportWidth.toFloat() * (videoSize.y.toFloat() / videoSize.x.toFloat())
+            viewportWidth.toFloat() * (mediaHeight.toFloat() / mediaWidth.toFloat())
         )
         val topSpace = (viewportHeight - displayedHeight) / 2f
         if (topSpace <= 0f) return 0f
@@ -76,7 +104,7 @@ internal object MediaCaptionPositionHelper {
     private fun computeSafeTopPx(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
-        viewportView: GestureFrameLayout
+        viewportView: View
     ): Float {
         if (!isFullscreen) {
             val appBarHeight = viewerActivity?.appBarLayout?.height ?: 0

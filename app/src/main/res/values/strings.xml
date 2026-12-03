@@ -293,7 +293,7 @@
     <string name="note_caption_corner_label">Minimized note button position</string>
     <string name="note_corner_bottom_left">Bottom-left</string>
     <string name="note_corner_bottom_right">Bottom-right</string>
-    <string name="note_align_vertical_video_top">Align vertical/square video to top when note is open</string>
+    <string name="note_align_vertical_media_top">Align vertical/square media to top when note is open</string>
 
     <!-- Errors -->
     <string name="failed_to_load_media">Failed to load media.</string>

@@ -89,6 +89,7 @@ import org.fossify.gallery.helpers.HIGH_TILE_DPI
 import org.fossify.gallery.helpers.LOW_TILE_DPI
 import org.fossify.gallery.helpers.MAX_ZOOM_EQUALITY_TOLERANCE
 import org.fossify.gallery.helpers.MEDIUM
+import org.fossify.gallery.helpers.MediaCaptionPositionHelper
 import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.MyGlideImageDecoder
 import org.fossify.gallery.helpers.NORMAL_TILE_DPI
@@ -185,6 +186,13 @@ class PhotoFragment : ViewPagerFragment() {
                 false
             }
 
+            gifViewFrame.controller.addOnStateChangeListener(object :
+                GestureController.OnStateChangeListener {
+                override fun onStateChanged(state: State) {
+                    updatePhotoVerticalAlignment(animate = false)
+                }
+            })
+
             setupGesturesViewStateListener()
             gesturesView.setOnTouchListener { v, event ->
                 val allowDownGesture = context.config.allowDownGesture
@@ -196,6 +204,7 @@ class PhotoFragment : ViewPagerFragment() {
 
             subsamplingView.setOnTouchListener { v, event ->
                 if (subsamplingView.isZoomedOut() && context.config.allowDownGesture) handleEvent(event)
+                subsamplingView.post { updatePhotoVerticalAlignment(animate = false) }
                 false
             }
         }
@@ -318,6 +327,7 @@ class PhotoFragment : ViewPagerFragment() {
 
         reapplyColorModeIfNeeded()
         binding.mediaCaption.applyCaptionTextColors()
+        updatePhotoVerticalAlignment(animate = false)
         storeStateVariables()
     }
 
@@ -376,6 +386,7 @@ class PhotoFragment : ViewPagerFragment() {
         initExtendedDetails()
         updateInstantSwitchWidths()
         mShouldResetImage = true
+        binding.photoHolder.post { updatePhotoVerticalAlignment(animate = false) }
     }
 
     override fun setMenuVisibility(menuVisible: Boolean) {
@@ -513,6 +524,7 @@ class PhotoFragment : ViewPagerFragment() {
                 gesturesView.beGone()
                 gifViewFrame.beVisible()
                 val gif = gifView
+                gifViewFrame.onGlobalLayout { updatePhotoVerticalAlignment(animate = false) }
                 ensureBackgroundThread {
                     gif.setInputSource(source)
                 }
@@ -648,6 +660,7 @@ class PhotoFragment : ViewPagerFragment() {
                     if (mIsFragmentVisible && addZoomableView) {
                         scheduleZoomableView()
                     }
+                    binding.gesturesView.post { updatePhotoVerticalAlignment(animate = false) }
                     return false
                 }
             }).into(binding.gesturesView)
@@ -678,6 +691,7 @@ class PhotoFragment : ViewPagerFragment() {
                     if (mIsFragmentVisible && addZoomableView) {
                         scheduleZoomableView()
                     }
+                    binding.gesturesView.post { updatePhotoVerticalAlignment(animate = false) }
                 }
 
                 override fun onError(e: Exception?) {
@@ -717,6 +731,7 @@ class PhotoFragment : ViewPagerFragment() {
                 }
 
                 mCurrentGestureViewZoom = state.zoom
+                updatePhotoVerticalAlignment(animate = false)
             }
         })
     }
@@ -887,6 +902,7 @@ class PhotoFragment : ViewPagerFragment() {
                     val useWidth = if (mImageOrientation == ORIENTATION_ROTATE_90 || mImageOrientation == ORIENTATION_ROTATE_270) sHeight else sWidth
                     val useHeight = if (mImageOrientation == ORIENTATION_ROTATE_90 || mImageOrientation == ORIENTATION_ROTATE_270) sWidth else sHeight
                     doubleTapZoomScale = getDoubleTapZoomScale(useWidth, useHeight)
+                    post { updatePhotoVerticalAlignment(animate = false) }
                 }
 
                 override fun onImageLoadError(e: Exception) {
@@ -907,10 +923,12 @@ class PhotoFragment : ViewPagerFragment() {
                     // ugly, but it works
                     (activity as? ViewPagerActivity)?.refreshMenuItems()
                     (activity as? PhotoVideoActivity)?.refreshMenuItems()
+                    post { updatePhotoVerticalAlignment(animate = false) }
                 }
 
                 override fun onUpEvent() {
                     mShouldResetImage = false
+                    post { updatePhotoVerticalAlignment(animate = false) }
                 }
             }
         }
@@ -1029,6 +1047,9 @@ class PhotoFragment : ViewPagerFragment() {
     private fun initMediaNote() {
         val ctx = context ?: return
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
+        binding.mediaCaption.onDisplayStateChanged = {
+            updatePhotoVerticalAlignment(animate = true)
+        }
 
         val targetPath = getNoteTargetPath()
         if (!MediaNoteHelper.isSupported(ctx, targetPath)) {
@@ -1113,6 +1134,69 @@ class PhotoFragment : ViewPagerFragment() {
                 photoPortraitStripeWrapper.animate().alpha(if (isFullscreen) 0f else 1f).start()
             }
         }
+        updatePhotoVerticalAlignment(animate = true)
+    }
+
+    private fun updatePhotoVerticalAlignment(animate: Boolean) {
+        if (!isAdded) return
+        val target = resolvePhotoAlignmentTarget()
+        MediaCaptionPositionHelper.updateVerticalMediaAlignment(
+            viewerActivity = activity as? BaseViewerActivity,
+            isFullscreen = mIsFullscreen,
+            mediaWidth = target.width,
+            mediaHeight = target.height,
+            isZoomedOut = target.isZoomedOut,
+            captionView = binding.mediaCaption,
+            viewportView = binding.photoHolder,
+            mediaViews = target.views,
+            animate = animate
+        )
+    }
+
+    private fun resolvePhotoAlignmentTarget(): PhotoAlignmentTarget = when {
+        mIsSubsamplingVisible -> {
+            val fullRot = (degreesForRotation(mImageOrientation) + mCurrentRotationDegrees) % FULL_CIRCLE_DEGREES
+            val normalizedRot = (fullRot + FULL_CIRCLE_DEGREES) % FULL_CIRCLE_DEGREES
+            val isRotated = normalizedRot == QUARTER_TURN_DEGREES || normalizedRot == THREE_QUARTER_TURN_DEGREES
+            PhotoAlignmentTarget(
+                width = if (isRotated) binding.subsamplingView.sHeight else binding.subsamplingView.sWidth,
+                height = if (isRotated) binding.subsamplingView.sWidth else binding.subsamplingView.sHeight,
+                isZoomedOut = binding.subsamplingView.isZoomedOut(),
+                views = arrayOf(binding.subsamplingView, binding.gesturesView)
+            )
+        }
+        binding.gifViewFrame.isVisible() -> {
+            PhotoAlignmentTarget(
+                width = binding.gifViewFrame.width,
+                height = binding.gifViewFrame.height,
+                isZoomedOut = binding.gifViewFrame.controller.state.zoom <= MediaCaptionPositionHelper.ZOOM_TOLERANCE,
+                views = arrayOf(binding.gifViewFrame)
+            )
+        }
+        else -> {
+            val settings = binding.gesturesView.controller.settings
+            val drawable = binding.gesturesView.drawable
+            PhotoAlignmentTarget(
+                width = if (settings.hasImageSize()) settings.imageWidth.toInt() else drawable?.intrinsicWidth ?: 0,
+                height = if (settings.hasImageSize()) settings.imageHeight.toInt() else drawable?.intrinsicHeight ?: 0,
+                isZoomedOut = !mHasInitialZoom ||
+                    abs(mCurrentGestureViewZoom - mInitialZoom) < MAX_ZOOM_EQUALITY_TOLERANCE,
+                views = arrayOf(binding.gesturesView)
+            )
+        }
+    }
+
+    private class PhotoAlignmentTarget(
+        val width: Int,
+        val height: Int,
+        val isZoomedOut: Boolean,
+        val views: Array<android.view.View>
+    )
+
+    companion object {
+        private const val QUARTER_TURN_DEGREES = 90
+        private const val THREE_QUARTER_TURN_DEGREES = 270
+        private const val FULL_CIRCLE_DEGREES = 360
     }
 
     private fun applyProperColorMode(resource: Drawable?) {
