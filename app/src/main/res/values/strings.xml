@@ -304,6 +304,7 @@
     <string name="note_landscape_side_panel">Side panel</string>
     <string name="note_landscape_bottom_bar">Bottom bar</string>
     <string name="note_landscape_side_panel_shift">Side panel (move media aside)</string>
+    <string name="note_caption_landscape_top">Show caption box at top in landscape</string>
 
     <!-- Errors -->
     <string name="failed_to_load_media">Failed to load media.</string>

@@ -40,6 +40,7 @@ const val NOTE_CAPTION_CORNER = "note_caption_corner"
 const val NOTE_ALIGN_VERTICAL_MEDIA_TOP = "note_align_vertical_media_top"
 const val NOTE_IGNORE_CAMERA_CUTOUT = "note_ignore_camera_cutout"
 const val NOTE_LANDSCAPE_MODE = "note_landscape_mode"
+const val NOTE_CAPTION_LANDSCAPE_TOP = "note_caption_landscape_top"
 
 const val DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT = 32
 const val MIN_NOTE_CAPTION_HEIGHT_PERCENT = 15

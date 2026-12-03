@@ -104,6 +104,7 @@ class SettingsActivity : SimpleActivity() {
         setupNoteCaptionOpacity()
         setupNoteCaptionCorner()
         setupNoteLandscapeMode()
+        setupNoteCaptionLandscapeTop()
         setupNoteAlignVerticalMediaTop()
         setupNoteIgnoreCameraCutout()
         setupSkipDeleteConfirmation()
@@ -762,6 +763,14 @@ class SettingsActivity : SimpleActivity() {
         }
     )
 
+    private fun setupNoteCaptionLandscapeTop() {
+        binding.settingsNoteCaptionLandscapeTop.isChecked = config.noteCaptionLandscapeTop
+        binding.settingsNoteCaptionLandscapeTopHolder.setOnClickListener {
+            binding.settingsNoteCaptionLandscapeTop.toggle()
+            config.noteCaptionLandscapeTop = binding.settingsNoteCaptionLandscapeTop.isChecked
+        }
+    }
+
     private fun setupNoteAlignVerticalMediaTop() {
         binding.settingsNoteAlignVerticalMediaTop.isChecked = config.noteAlignVerticalMediaTop
         binding.settingsNoteAlignVerticalMediaTopHolder.setOnClickListener {
@@ -1089,6 +1098,7 @@ class SettingsActivity : SimpleActivity() {
                 put(NOTE_CAPTION_OPACITY_PERCENT, config.noteCaptionOpacityPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
                 put(NOTE_LANDSCAPE_MODE, config.noteLandscapeMode)
+                put(NOTE_CAPTION_LANDSCAPE_TOP, config.noteCaptionLandscapeTop)
                 put(NOTE_ALIGN_VERTICAL_MEDIA_TOP, config.noteAlignVerticalMediaTop)
                 put(NOTE_IGNORE_CAMERA_CUTOUT, config.noteIgnoreCameraCutout)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
@@ -1249,6 +1259,7 @@ class SettingsActivity : SimpleActivity() {
                 NOTE_CAPTION_OPACITY_PERCENT -> config.noteCaptionOpacityPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
                 NOTE_LANDSCAPE_MODE -> config.noteLandscapeMode = value.toInt()
+                NOTE_CAPTION_LANDSCAPE_TOP -> config.noteCaptionLandscapeTop = value.toBoolean()
                 NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.noteAlignVerticalMediaTop = value.toBoolean()
                 NOTE_IGNORE_CAMERA_CUTOUT -> config.noteIgnoreCameraCutout = value.toBoolean()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()

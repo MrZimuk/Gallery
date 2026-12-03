@@ -11,7 +11,9 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.RelativeLayout
 import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
 import org.fossify.commons.extensions.beGone
@@ -52,6 +54,14 @@ class CaptionScrollView @JvmOverloads constructor(
             }
         }
 
+    var explicitMaxHeightPx: Int = -1
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
+
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
@@ -65,8 +75,12 @@ class CaptionScrollView @JvmOverloads constructor(
         val mode = MeasureSpec.getMode(heightMeasureSpec)
         val size = MeasureSpec.getSize(heightMeasureSpec)
         val cappedSize = if (mode == MeasureSpec.AT_MOST || mode == MeasureSpec.EXACTLY) {
-            val safeAvailable = (size - safeTopClearancePx).coerceAtLeast(min(size, minFloor))
-            min(safeAvailable, screenMax)
+            val parentCap = if (explicitMaxHeightPx > 0) {
+                explicitMaxHeightPx.coerceAtLeast(min(size, minFloor))
+            } else {
+                (size - safeTopClearancePx).coerceAtLeast(min(size, minFloor))
+            }
+            min(parentCap, screenMax)
         } else {
             screenMax
         }
@@ -149,6 +163,10 @@ class MediaCaptionView @JvmOverloads constructor(
     private var currentText: String? = null
     private var isHorizontalMedia: Boolean = false
     private var lastIgnoreCameraCutout: Boolean? = null
+    private var defaultBottomAnchorId: Int = View.NO_ID
+    private var defaultBottomMargin: Int = -1
+    private var safeTopClearancePx: Int = 0
+    private var observedParent: View? = null
 
     init {
         beGone()
@@ -175,7 +193,25 @@ class MediaCaptionView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        val lp = layoutParams as? RelativeLayout.LayoutParams
+        if (lp != null) {
+            if (defaultBottomAnchorId == View.NO_ID) {
+                val aboveRule = lp.getRule(RelativeLayout.ABOVE)
+                defaultBottomAnchorId = if (aboveRule != 0) aboveRule else 0
+            }
+            if (defaultBottomMargin < 0) {
+                defaultBottomMargin = lp.bottomMargin
+            }
+        }
+        val parentView = parent as? View
+        if (parentView != null && observedParent !== parentView) {
+            observedParent = parentView
+            parentView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                post { applyPreferences() }
+            }
+        }
         ViewCompat.requestApplyInsets(this)
+        applyPreferences()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration?) {
@@ -209,13 +245,18 @@ class MediaCaptionView @JvmOverloads constructor(
     fun currentNote(): String? = currentText
 
     fun updateLayoutBounds(mediaWidth: Int, mediaHeight: Int, safeTopClearancePx: Int) {
-        binding.mediaCaptionScroll.safeTopClearancePx = safeTopClearancePx
+        val clearanceChanged = this.safeTopClearancePx != safeTopClearancePx
+        this.safeTopClearancePx = safeTopClearancePx
+        var orientationChanged = false
         if (mediaWidth > 0 && mediaHeight > 0) {
             val horizontal = mediaWidth > mediaHeight
             if (isHorizontalMedia != horizontal) {
                 isHorizontalMedia = horizontal
-                applyPreferences()
+                orientationChanged = true
             }
+        }
+        if (clearanceChanged || orientationChanged) {
+            applyPreferences()
         }
     }
 
@@ -265,21 +306,33 @@ class MediaCaptionView @JvmOverloads constructor(
         } else {
             LayoutParams.MATCH_PARENT
         }
+        val alignTop = isLandscape && cfg.noteCaptionLandscapeTop && state == DisplayState.EXPANDED
+        val verticalGravity = if (alignTop) Gravity.TOP else Gravity.BOTTOM
         val targetCardGravity = if (useSidePanel) {
-            Gravity.BOTTOM or cornerGravity
+            verticalGravity or cornerGravity
         } else {
-            Gravity.BOTTOM
+            verticalGravity
         }
         if (cardParams.width != targetCardWidth || cardParams.gravity != targetCardGravity) {
             cardParams.width = targetCardWidth
             cardParams.gravity = targetCardGravity
             binding.mediaCaptionExpandedCard.layoutParams = cardParams
         }
+
+        updateCaptionContainerPlacement(
+            view = this,
+            binding = binding,
+            alignTop = alignTop,
+            safeTopClearancePx = safeTopClearancePx,
+            defaultBottomAnchorId = defaultBottomAnchorId,
+            defaultBottomMargin = defaultBottomMargin.coerceAtLeast(0)
+        )
     }
 
     private fun setState(newState: DisplayState, animate: Boolean) {
         state = newState
         applyState()
+        applyPreferences()
         onDisplayStateChanged?.invoke(newState, animate)
     }
 
@@ -331,4 +384,83 @@ private fun applyCaptionBackground(binding: LayoutMediaCaptionBinding, opacityPe
         drawable.setColor(fillColor)
         drawable.setStroke(strokeWidth, strokeColor)
     }
+}
+
+@Suppress("LongParameterList")
+private fun updateCaptionContainerPlacement(
+    view: MediaCaptionView,
+    binding: LayoutMediaCaptionBinding,
+    alignTop: Boolean,
+    safeTopClearancePx: Int,
+    defaultBottomAnchorId: Int,
+    defaultBottomMargin: Int
+) {
+    val lp = view.layoutParams as? RelativeLayout.LayoutParams ?: return
+    val parentGroup = view.parent as? ViewGroup
+    var lpChanged = false
+
+    if (alignTop) {
+        if (lp.getRule(RelativeLayout.ALIGN_PARENT_TOP) != RelativeLayout.TRUE) {
+            lp.removeRule(RelativeLayout.ABOVE)
+            lp.addRule(RelativeLayout.ALIGN_PARENT_TOP)
+            lpChanged = true
+        }
+        if (lp.topMargin != safeTopClearancePx || lp.bottomMargin != 0) {
+            lp.topMargin = safeTopClearancePx
+            lp.bottomMargin = 0
+            lpChanged = true
+        }
+        val maxContentHeight = computeTopAlignedMaxContentHeight(
+            view = view,
+            binding = binding,
+            safeTopClearancePx = safeTopClearancePx,
+            defaultBottomAnchorId = defaultBottomAnchorId,
+            defaultBottomMargin = defaultBottomMargin
+        )
+        binding.mediaCaptionScroll.safeTopClearancePx = 0
+        binding.mediaCaptionScroll.explicitMaxHeightPx = maxContentHeight
+    } else {
+        if (lp.getRule(RelativeLayout.ALIGN_PARENT_TOP) != 0) {
+            lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+            lpChanged = true
+        }
+        if (defaultBottomAnchorId > 0 && lp.getRule(RelativeLayout.ABOVE) != defaultBottomAnchorId) {
+            lp.addRule(RelativeLayout.ABOVE, defaultBottomAnchorId)
+            lpChanged = true
+        }
+        if (lp.topMargin != 0 || lp.bottomMargin != defaultBottomMargin) {
+            lp.topMargin = 0
+            lp.bottomMargin = defaultBottomMargin
+            lpChanged = true
+        }
+        binding.mediaCaptionScroll.safeTopClearancePx = safeTopClearancePx
+        binding.mediaCaptionScroll.explicitMaxHeightPx = -1
+    }
+
+    if (lpChanged) {
+        view.layoutParams = lp
+    }
+}
+
+private fun computeTopAlignedMaxContentHeight(
+    view: MediaCaptionView,
+    binding: LayoutMediaCaptionBinding,
+    safeTopClearancePx: Int,
+    defaultBottomAnchorId: Int,
+    defaultBottomMargin: Int
+): Int {
+    val parentGroup = view.parent as? ViewGroup ?: return -1
+    val bottomAnchor = if (defaultBottomAnchorId > 0) {
+        parentGroup.findViewById<View>(defaultBottomAnchorId)
+    } else {
+        null
+    }
+    val bottomLimit = if (bottomAnchor != null && bottomAnchor.visibility == View.VISIBLE && bottomAnchor.top > 0) {
+        bottomAnchor.top
+    } else {
+        parentGroup.height
+    }
+    if (bottomLimit <= 0) return -1
+    val cardPad = binding.mediaCaptionExpandedCard.paddingTop + binding.mediaCaptionExpandedCard.paddingBottom
+    return (bottomLimit - defaultBottomMargin - safeTopClearancePx - cardPad).coerceAtLeast(0)
 }
