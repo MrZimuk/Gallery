@@ -173,6 +173,11 @@ class MediaCaptionView @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ViewCompat.requestApplyInsets(this)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration?) {
         super.onConfigurationChanged(newConfig)
         applyPreferences()
@@ -242,7 +247,7 @@ class MediaCaptionView @JvmOverloads constructor(
             cfg.noteCaptionHeightVerticalPercent
         }
         binding.mediaCaptionScroll.heightRatio = heightPercent / PERCENT_DIVISOR
-        applyCaptionBackground(cfg.noteCaptionOpacityPercent)
+        applyCaptionBackground(binding, cfg.noteCaptionOpacityPercent)
 
         val buttonParams = binding.mediaCaptionMinimizedButton.layoutParams as LayoutParams
         val targetButtonGravity = Gravity.BOTTOM or cornerGravity
@@ -297,31 +302,33 @@ class MediaCaptionView @JvmOverloads constructor(
         }
     }
 
-    private fun applyCaptionBackground(opacityPercent: Int) {
-        val fillAlpha = (MAX_COLOR_CHANNEL * opacityPercent / PERCENT_DIVISOR)
-            .roundToInt()
-            .coerceIn(0, MAX_COLOR_CHANNEL)
-        val fillColor = Color.argb(fillAlpha, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL)
-        val strokeAlpha = if (opacityPercent == 0) {
-            0
-        } else {
-            (MAX_STROKE_ALPHA * opacityPercent / DEFAULT_NOTE_CAPTION_OPACITY_PERCENT)
-                .coerceIn(1, MAX_STROKE_ALPHA)
-        }
-        val strokeColor = Color.argb(strokeAlpha, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL)
-        val strokeWidth = resources.getDimensionPixelSize(R.dimen.media_caption_stroke_width)
-
-        listOf(binding.mediaCaptionExpandedCard, binding.mediaCaptionMinimizedButton).forEach { view ->
-            val drawable = view.background?.mutate() as? GradientDrawable ?: return@forEach
-            drawable.setColor(fillColor)
-            drawable.setStroke(strokeWidth, strokeColor)
-        }
-    }
-
     companion object {
         private const val PERCENT_DIVISOR = 100f
-        private const val MAX_COLOR_CHANNEL = 255
-        private const val CAPTION_BG_CHANNEL = 0x12
-        private const val MAX_STROKE_ALPHA = 0x33
+    }
+}
+
+private const val BG_PERCENT_DIVISOR = 100f
+private const val MAX_COLOR_CHANNEL = 255
+private const val CAPTION_BG_CHANNEL = 0x12
+private const val MAX_STROKE_ALPHA = 0x33
+
+private fun applyCaptionBackground(binding: LayoutMediaCaptionBinding, opacityPercent: Int) {
+    val fillAlpha = (MAX_COLOR_CHANNEL * opacityPercent / BG_PERCENT_DIVISOR)
+        .roundToInt()
+        .coerceIn(0, MAX_COLOR_CHANNEL)
+    val fillColor = Color.argb(fillAlpha, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL)
+    val strokeAlpha = if (opacityPercent == 0) {
+        0
+    } else {
+        (MAX_STROKE_ALPHA * opacityPercent / DEFAULT_NOTE_CAPTION_OPACITY_PERCENT)
+            .coerceIn(1, MAX_STROKE_ALPHA)
+    }
+    val strokeColor = Color.argb(strokeAlpha, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL)
+    val strokeWidth = binding.root.resources.getDimensionPixelSize(R.dimen.media_caption_stroke_width)
+
+    listOf(binding.mediaCaptionExpandedCard, binding.mediaCaptionMinimizedButton).forEach { view ->
+        val drawable = view.background?.mutate() as? GradientDrawable ?: return@forEach
+        drawable.setColor(fillColor)
+        drawable.setStroke(strokeWidth, strokeColor)
     }
 }

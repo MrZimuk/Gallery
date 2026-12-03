@@ -3,6 +3,7 @@ package org.fossify.gallery.helpers
 import android.content.res.Configuration
 import android.graphics.Point
 import android.view.View
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.alexvasilkov.gestures.GestureFrameLayout
@@ -167,8 +168,8 @@ internal object MediaCaptionPositionHelper {
         }
         val rootInsets = ViewCompat.getRootWindowInsets(viewportView) ?: return 0f
         val cfg = viewportView.context.config
-        if (!cfg.showNotch) return 0f
-        val insetTypes = horizontalInsetTypes(cfg.noteIgnoreCameraCutout)
+        if (!cfg.showNotch || cfg.noteIgnoreCameraCutout) return 0f
+        val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         val topSystemInset = if (isFullscreen) {
             rootInsets.getInsets(insetTypes).top
         } else {
@@ -184,22 +185,31 @@ internal object MediaCaptionPositionHelper {
     ): Float {
         val rootInsets = ViewCompat.getRootWindowInsets(viewportView) ?: return 0f
         val cfg = viewportView.context.config
-        if (!cfg.showNotch) return 0f
-        val insetTypes = horizontalInsetTypes(cfg.noteIgnoreCameraCutout)
-        val insets = if (isFullscreen) {
-            rootInsets.getInsets(insetTypes)
-        } else {
-            rootInsets.getInsetsIgnoringVisibility(insetTypes)
+        if (!cfg.showNotch && !cfg.noteIgnoreCameraCutout) return 0f
+        val insets = when {
+            cfg.noteIgnoreCameraCutout -> computeCutoutFreeNavInsets(rootInsets)
+            isFullscreen -> rootInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            else -> rootInsets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
         }
         return (if (checkLeft) insets.left else insets.right).toFloat()
     }
 
-    private fun horizontalInsetTypes(ignoreCutout: Boolean): Int {
-        return if (ignoreCutout) {
-            WindowInsetsCompat.Type.systemBars()
-        } else {
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+    fun computeCutoutFreeNavInsets(insets: WindowInsetsCompat): Insets {
+        if (!insets.isVisible(WindowInsetsCompat.Type.navigationBars())) {
+            return Insets.NONE
         }
+        val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+        val cutout = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.displayCutout())
+        return Insets.of(
+            (nav.left - cutout.left).coerceAtLeast(0),
+            (nav.top - cutout.top).coerceAtLeast(0),
+            (nav.right - cutout.right).coerceAtLeast(0),
+            (nav.bottom - cutout.bottom).coerceAtLeast(0)
+        )
     }
 
     private fun computeCaptionSafeTopClearancePx(

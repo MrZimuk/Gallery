@@ -1140,6 +1140,7 @@ class PhotoFragment : ViewPagerFragment() {
                 photoPortraitStripeWrapper.animate().alpha(if (isFullscreen) 0f else 1f).start()
             }
         }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.mediaCaption)
         updatePhotoVerticalAlignment(animate = true)
     }
 

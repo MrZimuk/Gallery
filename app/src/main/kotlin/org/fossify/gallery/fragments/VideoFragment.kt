@@ -739,6 +739,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
                 }
             }
         }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.mediaCaption)
         updateVideoVerticalAlignment(animate = true)
     }
 

@@ -780,6 +780,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         }.withEndAction {
             binding.videoAppbar.beVisibleIf(newAlpha == 1f)
         }.start()
+        ViewCompat.requestApplyInsets(binding.mediaCaption)
         updateVideoVerticalAlignment(animate = true)
     }
 
