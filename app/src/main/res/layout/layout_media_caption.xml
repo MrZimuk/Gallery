@@ -31,8 +31,10 @@
             android:id="@+id/media_caption_scroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:fadeScrollbars="false"
+            android:fadeScrollbars="true"
             android:overScrollMode="ifContentScrolls"
+            android:scrollbarDefaultDelayBeforeFade="350"
+            android:scrollbarFadeDuration="250"
             android:scrollbars="vertical">
 
             <TextView

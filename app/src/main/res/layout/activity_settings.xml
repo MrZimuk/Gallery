@@ -763,25 +763,71 @@
                 android:text="@string/media_notes" />
 
             <RelativeLayout
-                android:id="@+id/settings_note_caption_height_holder"
+                android:id="@+id/settings_note_caption_height_vertical_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
                 <org.fossify.commons.views.MyTextView
-                    android:id="@+id/settings_note_caption_height_label"
+                    android:id="@+id/settings_note_caption_height_vertical_label"
                     style="@style/SettingsTextLabelStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/note_caption_height_label" />
+                    android:text="@string/note_caption_height_vertical_label" />
 
                 <org.fossify.commons.views.MyTextView
-                    android:id="@+id/settings_note_caption_height"
+                    android:id="@+id/settings_note_caption_height_vertical"
                     style="@style/SettingsTextValueStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_below="@+id/settings_note_caption_height_label"
+                    android:layout_below="@+id/settings_note_caption_height_vertical_label"
                     tools:text="32%" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_note_caption_height_horizontal_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_height_horizontal_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/note_caption_height_horizontal_label" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_height_horizontal"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_note_caption_height_horizontal_label"
+                    tools:text="32%" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_note_caption_opacity_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_opacity_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/note_caption_opacity_label" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_opacity"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_note_caption_opacity_label"
+                    tools:text="72%" />
 
             </RelativeLayout>
 

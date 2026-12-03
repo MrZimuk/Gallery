@@ -25,7 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="number"
-                android:maxLength="2"
+                android:maxLength="3"
                 android:singleLine="true"
                 android:textCursorDrawable="@null" />
         </org.fossify.commons.views.MyTextInputLayout>

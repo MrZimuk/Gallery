@@ -287,9 +287,12 @@
         <item quantity="other">Notes enabled for %d folders</item>
     </plurals>
     <string name="media_notes">Media notes</string>
-    <string name="note_caption_height_label">Caption box height</string>
+    <string name="note_caption_height_vertical_label">Caption box height (vertical media)</string>
+    <string name="note_caption_height_horizontal_label">Caption box height (horizontal media)</string>
     <string name="note_caption_height_hint">Screen height (15–80%)</string>
-    <string name="note_caption_height_percent_value">%d%%</string>
+    <string name="note_caption_opacity_label">Caption background opacity</string>
+    <string name="note_caption_opacity_hint">Opacity (0–100%)</string>
+    <string name="note_caption_percent_value">%d%%</string>
     <string name="note_caption_corner_label">Minimized note button position</string>
     <string name="note_corner_bottom_left">Bottom-left</string>
     <string name="note_corner_bottom_right">Bottom-right</string>

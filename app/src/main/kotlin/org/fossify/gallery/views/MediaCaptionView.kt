@@ -3,10 +3,14 @@ package org.fossify.gallery.views
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.core.widget.NestedScrollView
 import org.fossify.commons.extensions.beGone
@@ -14,9 +18,12 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.LayoutMediaCaptionBinding
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
 import org.fossify.gallery.helpers.NOTE_LANDSCAPE_BOTTOM_BAR
+import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 class CaptionScrollView @JvmOverloads constructor(
     context: Context,
@@ -27,7 +34,6 @@ class CaptionScrollView @JvmOverloads constructor(
     companion object {
         const val DEFAULT_HEIGHT_RATIO = 0.32f
         private const val LANDSCAPE_HEIGHT_BOOST = 1.5f
-        private const val MIN_LANDSCAPE_RATIO = 0.35f
         private const val MAX_LANDSCAPE_RATIO = 0.72f
     }
 
@@ -47,12 +53,18 @@ class CaptionScrollView @JvmOverloads constructor(
             }
         }
 
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var isHorizontalSwipe = false
+    private var isVerticalScroll = false
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val minFloor = resources.getDimensionPixelSize(R.dimen.media_caption_min_height)
         val screenHeight = resources.displayMetrics.heightPixels
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val effectiveRatio = if (isLandscape && useLandscapeSideBoost) {
-            (heightRatio * LANDSCAPE_HEIGHT_BOOST).coerceIn(MIN_LANDSCAPE_RATIO, MAX_LANDSCAPE_RATIO)
+            (heightRatio * LANDSCAPE_HEIGHT_BOOST).coerceAtMost(MAX_LANDSCAPE_RATIO)
         } else {
             heightRatio
         }
@@ -71,18 +83,51 @@ class CaptionScrollView @JvmOverloads constructor(
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (canScrollVertically(-1) || canScrollVertically(1)) {
-            parent?.requestDisallowInterceptTouchEvent(true)
+        updateTouchDirection(ev)
+        if (isHorizontalSwipe) {
+            return false
         }
         return super.onInterceptTouchEvent(ev)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (canScrollVertically(-1) || canScrollVertically(1)) {
-            parent?.requestDisallowInterceptTouchEvent(true)
+        updateTouchDirection(ev)
+        if (isHorizontalSwipe) {
+            return false
         }
         return super.onTouchEvent(ev)
+    }
+
+    private fun canScrollVertically(): Boolean = canScrollVertically(-1) || canScrollVertically(1)
+
+    private fun updateTouchDirection(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                downY = ev.y
+                isHorizontalSwipe = false
+                isVerticalScroll = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(ev.x - downX)
+                val dy = abs(ev.y - downY)
+                val isVerticalIntent = canScrollVertically() && dy > touchSlop && dy >= dx
+                if (!isVerticalScroll && dx > touchSlop && dx > dy) {
+                    isHorizontalSwipe = true
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                } else if (!isHorizontalSwipe && isVerticalIntent) {
+                    isVerticalScroll = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                isHorizontalSwipe = false
+                isVerticalScroll = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
     }
 }
 
@@ -106,6 +151,7 @@ class MediaCaptionView @JvmOverloads constructor(
     var onDisplayStateChanged: ((state: DisplayState, animate: Boolean) -> Unit)? = null
 
     private var currentText: String? = null
+    private var isHorizontalMedia: Boolean = false
 
     init {
         beGone()
@@ -160,6 +206,15 @@ class MediaCaptionView @JvmOverloads constructor(
 
     fun currentNote(): String? = currentText
 
+    fun setMediaOrientation(mediaWidth: Int, mediaHeight: Int) {
+        if (mediaWidth <= 0 || mediaHeight <= 0) return
+        val horizontal = mediaWidth > mediaHeight
+        if (isHorizontalMedia != horizontal) {
+            isHorizontalMedia = horizontal
+            applyPreferences()
+        }
+    }
+
     fun applyCaptionTextColors() {
         val textColor = context.getColor(org.fossify.commons.R.color.theme_dark_text_color)
         binding.mediaCaptionExpandedText.setTextColor(textColor)
@@ -178,8 +233,14 @@ class MediaCaptionView @JvmOverloads constructor(
             Gravity.LEFT
         }
 
-        binding.mediaCaptionScroll.heightRatio = cfg.noteCaptionHeightPercent / PERCENT_DIVISOR
+        val heightPercent = if (isHorizontalMedia) {
+            cfg.noteCaptionHeightHorizontalPercent
+        } else {
+            cfg.noteCaptionHeightVerticalPercent
+        }
+        binding.mediaCaptionScroll.heightRatio = heightPercent / PERCENT_DIVISOR
         binding.mediaCaptionScroll.useLandscapeSideBoost = useSidePanel
+        applyCaptionBackground(cfg.noteCaptionOpacityPercent)
 
         val buttonParams = binding.mediaCaptionMinimizedButton.layoutParams as LayoutParams
         val targetButtonGravity = Gravity.BOTTOM or cornerGravity
@@ -226,13 +287,39 @@ class MediaCaptionView @JvmOverloads constructor(
                 beVisible()
                 binding.mediaCaptionMinimizedButton.beGone()
                 binding.mediaCaptionExpandedCard.beVisible()
-                binding.mediaCaptionScroll.scrollTo(0, 0)
+                if (binding.mediaCaptionScroll.scrollY != 0) {
+                    binding.mediaCaptionScroll.scrollTo(0, 0)
+                }
             }
+        }
+    }
+
+    private fun applyCaptionBackground(opacityPercent: Int) {
+        val fillAlpha = (MAX_COLOR_CHANNEL * opacityPercent / PERCENT_DIVISOR)
+            .roundToInt()
+            .coerceIn(0, MAX_COLOR_CHANNEL)
+        val fillColor = Color.argb(fillAlpha, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL, CAPTION_BG_CHANNEL)
+        val strokeAlpha = if (opacityPercent == 0) {
+            0
+        } else {
+            (MAX_STROKE_ALPHA * opacityPercent / DEFAULT_NOTE_CAPTION_OPACITY_PERCENT)
+                .coerceIn(1, MAX_STROKE_ALPHA)
+        }
+        val strokeColor = Color.argb(strokeAlpha, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL, MAX_COLOR_CHANNEL)
+        val strokeWidth = resources.getDimensionPixelSize(R.dimen.media_caption_stroke_width)
+
+        listOf(binding.mediaCaptionExpandedCard, binding.mediaCaptionMinimizedButton).forEach { view ->
+            val drawable = view.background?.mutate() as? GradientDrawable ?: return@forEach
+            drawable.setColor(fillColor)
+            drawable.setStroke(strokeWidth, strokeColor)
         }
     }
 
     companion object {
         private const val PERCENT_DIVISOR = 100f
         private const val LANDSCAPE_PANEL_WIDTH_RATIO = 0.36f
+        private const val MAX_COLOR_CHANNEL = 255
+        private const val CAPTION_BG_CHANNEL = 0x12
+        private const val MAX_STROKE_ALPHA = 0x33
     }
 }

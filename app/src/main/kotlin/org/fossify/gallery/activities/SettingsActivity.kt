@@ -98,7 +98,9 @@ class SettingsActivity : SimpleActivity() {
         setupShowExtendedDetails()
         setupHideExtendedDetails()
         setupManageExtendedDetails()
-        setupNoteCaptionHeight()
+        setupNoteCaptionHeightVertical()
+        setupNoteCaptionHeightHorizontal()
+        setupNoteCaptionOpacity()
         setupNoteCaptionCorner()
         setupNoteLandscapeMode()
         setupNoteAlignVerticalMediaTop()
@@ -661,19 +663,46 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun setupNoteCaptionHeight() {
-        binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
-        binding.settingsNoteCaptionHeightHolder.setOnClickListener {
-            NoteCaptionHeightDialog(this) {
-                binding.settingsNoteCaptionHeight.text = getNoteCaptionHeightText()
+    private fun setupNoteCaptionHeightVertical() {
+        setupNotePercentSetting(
+            holder = binding.settingsNoteCaptionHeightVerticalHolder,
+            valueView = binding.settingsNoteCaptionHeightVertical,
+            mode = NoteCaptionHeightDialog.Mode.VERTICAL_HEIGHT,
+            readPercent = { config.noteCaptionHeightVerticalPercent }
+        )
+    }
+
+    private fun setupNoteCaptionHeightHorizontal() {
+        setupNotePercentSetting(
+            holder = binding.settingsNoteCaptionHeightHorizontalHolder,
+            valueView = binding.settingsNoteCaptionHeightHorizontal,
+            mode = NoteCaptionHeightDialog.Mode.HORIZONTAL_HEIGHT,
+            readPercent = { config.noteCaptionHeightHorizontalPercent }
+        )
+    }
+
+    private fun setupNoteCaptionOpacity() {
+        setupNotePercentSetting(
+            holder = binding.settingsNoteCaptionOpacityHolder,
+            valueView = binding.settingsNoteCaptionOpacity,
+            mode = NoteCaptionHeightDialog.Mode.OPACITY,
+            readPercent = { config.noteCaptionOpacityPercent }
+        )
+    }
+
+    private fun setupNotePercentSetting(
+        holder: android.view.View,
+        valueView: android.widget.TextView,
+        mode: NoteCaptionHeightDialog.Mode,
+        readPercent: () -> Int
+    ) {
+        valueView.text = getString(R.string.note_caption_percent_value, readPercent())
+        holder.setOnClickListener {
+            NoteCaptionHeightDialog(this, mode) {
+                valueView.text = getString(R.string.note_caption_percent_value, readPercent())
             }
         }
     }
-
-    private fun getNoteCaptionHeightText() = getString(
-        R.string.note_caption_height_percent_value,
-        config.noteCaptionHeightPercent
-    )
 
     private fun setupNoteCaptionCorner() {
         binding.settingsNoteCaptionCorner.text = getNoteCaptionCornerText()
@@ -1034,7 +1063,9 @@ class SettingsActivity : SimpleActivity() {
                 put(GROUP_DIRECT_SUBFOLDERS, config.groupDirectSubfolders)
                 put(PINNED_FOLDERS, TextUtils.join(",", config.pinnedFolders))
                 put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
-                put(NOTE_CAPTION_HEIGHT_PERCENT, config.noteCaptionHeightPercent)
+                put(NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT, config.noteCaptionHeightVerticalPercent)
+                put(NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT, config.noteCaptionHeightHorizontalPercent)
+                put(NOTE_CAPTION_OPACITY_PERCENT, config.noteCaptionOpacityPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
                 put(NOTE_LANDSCAPE_MODE, config.noteLandscapeMode)
                 put(NOTE_ALIGN_VERTICAL_MEDIA_TOP, config.noteAlignVerticalMediaTop)
@@ -1185,7 +1216,14 @@ class SettingsActivity : SimpleActivity() {
                 GROUP_DIRECT_SUBFOLDERS -> config.groupDirectSubfolders = value.toBoolean()
                 PINNED_FOLDERS -> config.addPinnedFolders(value.toStringSet())
                 NOTE_IGNORED_FOLDERS -> config.addNoteIgnoredFolders(value.toStringSet())
-                NOTE_CAPTION_HEIGHT_PERCENT -> config.noteCaptionHeightPercent = value.toInt()
+                NOTE_CAPTION_HEIGHT_PERCENT -> {
+                    val percent = value.toInt()
+                    config.noteCaptionHeightVerticalPercent = percent
+                    config.noteCaptionHeightHorizontalPercent = percent
+                }
+                NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT -> config.noteCaptionHeightVerticalPercent = value.toInt()
+                NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT -> config.noteCaptionHeightHorizontalPercent = value.toInt()
+                NOTE_CAPTION_OPACITY_PERCENT -> config.noteCaptionOpacityPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
                 NOTE_LANDSCAPE_MODE -> config.noteLandscapeMode = value.toInt()
                 NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.noteAlignVerticalMediaTop = value.toBoolean()

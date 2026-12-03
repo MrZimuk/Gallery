@@ -151,12 +151,40 @@ class Config(context: Context) : BaseConfig(context) {
         return isFolderNoteIgnored(parent)
     }
 
-    var noteCaptionHeightPercent: Int
-        get() = prefs.getInt(NOTE_CAPTION_HEIGHT_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
-            .coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+    var noteCaptionHeightVerticalPercent: Int
+        get() {
+            val raw = if (prefs.contains(NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT)) {
+                prefs.getInt(NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
+            } else {
+                prefs.getInt(NOTE_CAPTION_HEIGHT_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
+            }
+            return raw.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        }
         set(percent) = prefs.edit().putInt(
-            NOTE_CAPTION_HEIGHT_PERCENT,
+            NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT,
             percent.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        ).apply()
+
+    var noteCaptionHeightHorizontalPercent: Int
+        get() {
+            val raw = if (prefs.contains(NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT)) {
+                prefs.getInt(NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
+            } else {
+                prefs.getInt(NOTE_CAPTION_HEIGHT_PERCENT, DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT)
+            }
+            return raw.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        }
+        set(percent) = prefs.edit().putInt(
+            NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT,
+            percent.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
+        ).apply()
+
+    var noteCaptionOpacityPercent: Int
+        get() = prefs.getInt(NOTE_CAPTION_OPACITY_PERCENT, DEFAULT_NOTE_CAPTION_OPACITY_PERCENT)
+            .coerceIn(MIN_NOTE_CAPTION_OPACITY_PERCENT, MAX_NOTE_CAPTION_OPACITY_PERCENT)
+        set(percent) = prefs.edit().putInt(
+            NOTE_CAPTION_OPACITY_PERCENT,
+            percent.coerceIn(MIN_NOTE_CAPTION_OPACITY_PERCENT, MAX_NOTE_CAPTION_OPACITY_PERCENT)
         ).apply()
 
     var noteCaptionCorner: Int

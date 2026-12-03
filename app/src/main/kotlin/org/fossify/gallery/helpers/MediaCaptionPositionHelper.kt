@@ -48,6 +48,7 @@ internal object MediaCaptionPositionHelper {
         vararg mediaViews: View,
         animate: Boolean = false
     ) {
+        captionView.setMediaOrientation(mediaWidth, mediaHeight)
         val targetTranslationY = -computePortraitShiftUpPx(
             viewerActivity = viewerActivity,
             isFullscreen = isFullscreen,

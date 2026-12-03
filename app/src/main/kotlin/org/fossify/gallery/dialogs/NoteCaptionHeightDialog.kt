@@ -1,6 +1,6 @@
 package org.fossify.gallery.dialogs
 
-import android.text.TextWatcher
+import android.text.InputFilter
 import androidx.core.widget.doAfterTextChanged
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getAlertDialogBuilder
@@ -14,23 +14,64 @@ import org.fossify.gallery.R
 import org.fossify.gallery.databinding.DialogNoteCaptionHeightBinding
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.MAX_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.MAX_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.MIN_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.MIN_NOTE_CAPTION_OPACITY_PERCENT
 
-class NoteCaptionHeightDialog(val activity: BaseSimpleActivity, val callback: () -> Unit) {
+class NoteCaptionHeightDialog(
+    val activity: BaseSimpleActivity,
+    private val mode: Mode,
+    val callback: () -> Unit
+) {
+    enum class Mode {
+        VERTICAL_HEIGHT,
+        HORIZONTAL_HEIGHT,
+        OPACITY
+    }
+
     private val binding = DialogNoteCaptionHeightBinding.inflate(activity.layoutInflater)
     private var isSyncing = false
 
+    private val minValue = when (mode) {
+        Mode.OPACITY -> MIN_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> MIN_NOTE_CAPTION_HEIGHT_PERCENT
+    }
+    private val maxValue = when (mode) {
+        Mode.OPACITY -> MAX_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> MAX_NOTE_CAPTION_HEIGHT_PERCENT
+    }
+    private val defaultValue = when (mode) {
+        Mode.OPACITY -> DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT
+    }
+    private val titleRes = when (mode) {
+        Mode.VERTICAL_HEIGHT -> R.string.note_caption_height_vertical_label
+        Mode.HORIZONTAL_HEIGHT -> R.string.note_caption_height_horizontal_label
+        Mode.OPACITY -> R.string.note_caption_opacity_label
+    }
+    private val hintRes = when (mode) {
+        Mode.OPACITY -> R.string.note_caption_opacity_hint
+        Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> R.string.note_caption_height_hint
+    }
+
     init {
-        val current = activity.config.noteCaptionHeightPercent
+        val current = when (mode) {
+            Mode.VERTICAL_HEIGHT -> activity.config.noteCaptionHeightVerticalPercent
+            Mode.HORIZONTAL_HEIGHT -> activity.config.noteCaptionHeightHorizontalPercent
+            Mode.OPACITY -> activity.config.noteCaptionOpacityPercent
+        }
         val primaryColor = activity.getProperPrimaryColor()
         val textColor = activity.getProperTextColor()
 
         binding.apply {
             activity.updateTextColors(noteCaptionHeightHolder)
+            noteCaptionHeightInputLayout.hint = activity.getString(hintRes)
+            noteCaptionHeightInput.filters = arrayOf(InputFilter.LengthFilter(maxValue.toString().length))
             noteCaptionHeightSeekbar.setColors(textColor, primaryColor, primaryColor)
-            noteCaptionHeightSeekbar.max = MAX_NOTE_CAPTION_HEIGHT_PERCENT - MIN_NOTE_CAPTION_HEIGHT_PERCENT
-            noteCaptionHeightSeekbar.progress = current - MIN_NOTE_CAPTION_HEIGHT_PERCENT
+            noteCaptionHeightSeekbar.max = maxValue - minValue
+            noteCaptionHeightSeekbar.progress = (current - minValue).coerceIn(0, noteCaptionHeightSeekbar.max)
 
             noteCaptionHeightInput.setText(current.toString())
             noteCaptionHeightInput.setSelection(noteCaptionHeightInput.text?.length ?: 0)
@@ -38,7 +79,7 @@ class NoteCaptionHeightDialog(val activity: BaseSimpleActivity, val callback: ()
             noteCaptionHeightSeekbar.onSeekBarChangeListener { progress ->
                 if (!isSyncing) {
                     isSyncing = true
-                    val value = (MIN_NOTE_CAPTION_HEIGHT_PERCENT + progress).toString()
+                    val value = (minValue + progress).toString()
                     noteCaptionHeightInput.setText(value)
                     noteCaptionHeightInput.setSelection(value.length)
                     isSyncing = false
@@ -50,8 +91,8 @@ class NoteCaptionHeightDialog(val activity: BaseSimpleActivity, val callback: ()
                     val parsed = editable?.toString()?.toIntOrNull()
                     if (parsed != null) {
                         isSyncing = true
-                        val clamped = parsed.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
-                        noteCaptionHeightSeekbar.progress = clamped - MIN_NOTE_CAPTION_HEIGHT_PERCENT
+                        val clamped = parsed.coerceIn(minValue, maxValue)
+                        noteCaptionHeightSeekbar.progress = clamped - minValue
                         isSyncing = false
                     }
                 }
@@ -62,17 +103,20 @@ class NoteCaptionHeightDialog(val activity: BaseSimpleActivity, val callback: ()
             .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ -> saveSelection() }
             .setNegativeButton(org.fossify.commons.R.string.cancel, null)
             .apply {
-                activity.setupDialogStuff(binding.root, this, R.string.note_caption_height_label) { alertDialog ->
+                activity.setupDialogStuff(binding.root, this, titleRes) { alertDialog ->
                     alertDialog.showKeyboard(binding.noteCaptionHeightInput)
                 }
             }
     }
 
     private fun saveSelection() {
-        val typed = binding.noteCaptionHeightInput.text?.toString()?.toIntOrNull()
-            ?: DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT
-        val clamped = typed.coerceIn(MIN_NOTE_CAPTION_HEIGHT_PERCENT, MAX_NOTE_CAPTION_HEIGHT_PERCENT)
-        activity.config.noteCaptionHeightPercent = clamped
+        val typed = binding.noteCaptionHeightInput.text?.toString()?.toIntOrNull() ?: defaultValue
+        val clamped = typed.coerceIn(minValue, maxValue)
+        when (mode) {
+            Mode.VERTICAL_HEIGHT -> activity.config.noteCaptionHeightVerticalPercent = clamped
+            Mode.HORIZONTAL_HEIGHT -> activity.config.noteCaptionHeightHorizontalPercent = clamped
+            Mode.OPACITY -> activity.config.noteCaptionOpacityPercent = clamped
+        }
         callback()
     }
 }
