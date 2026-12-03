@@ -660,8 +660,8 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     private fun initMediaNote() {
         val ctx = context ?: return
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
-        binding.mediaCaption.onDisplayStateChanged = {
-            updateVideoVerticalAlignment(animate = true)
+        binding.mediaCaption.onDisplayStateChanged = { _, animate ->
+            updateVideoVerticalAlignment(animate = animate)
         }
 
         if (!MediaNoteHelper.isSupported(ctx, mMedium.path)) {

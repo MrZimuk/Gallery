@@ -103,7 +103,7 @@ class MediaCaptionView @JvmOverloads constructor(
     var state: DisplayState = DisplayState.HIDDEN
         private set
 
-    var onDisplayStateChanged: ((DisplayState) -> Unit)? = null
+    var onDisplayStateChanged: ((state: DisplayState, animate: Boolean) -> Unit)? = null
 
     private var currentText: String? = null
 
@@ -113,19 +113,19 @@ class MediaCaptionView @JvmOverloads constructor(
 
         binding.mediaCaptionMinimizedButton.setOnClickListener {
             if (!currentText.isNullOrBlank()) {
-                setState(DisplayState.EXPANDED)
+                setState(DisplayState.EXPANDED, animate = true)
             }
         }
 
         binding.mediaCaptionExpandedText.setOnClickListener {
             if (!currentText.isNullOrBlank()) {
-                setState(DisplayState.COLLAPSED)
+                setState(DisplayState.COLLAPSED, animate = true)
             }
         }
 
         binding.mediaCaptionExpandedCard.setOnClickListener {
             if (!currentText.isNullOrBlank()) {
-                setState(DisplayState.COLLAPSED)
+                setState(DisplayState.COLLAPSED, animate = true)
             }
         }
     }
@@ -141,7 +141,7 @@ class MediaCaptionView @JvmOverloads constructor(
         if (normalized == null) {
             state = DisplayState.HIDDEN
             beGone()
-            onDisplayStateChanged?.invoke(DisplayState.HIDDEN)
+            onDisplayStateChanged?.invoke(DisplayState.HIDDEN, false)
             return
         }
 
@@ -149,10 +149,10 @@ class MediaCaptionView @JvmOverloads constructor(
         applyPreferences()
 
         if (forceShow || state == DisplayState.HIDDEN) {
-            setState(DisplayState.EXPANDED)
+            setState(DisplayState.EXPANDED, animate = false)
         } else {
             applyState()
-            onDisplayStateChanged?.invoke(state)
+            onDisplayStateChanged?.invoke(state, false)
         }
     }
 
@@ -208,10 +208,10 @@ class MediaCaptionView @JvmOverloads constructor(
         }
     }
 
-    private fun setState(newState: DisplayState) {
+    private fun setState(newState: DisplayState, animate: Boolean) {
         state = newState
         applyState()
-        onDisplayStateChanged?.invoke(newState)
+        onDisplayStateChanged?.invoke(newState, animate)
     }
 
     private fun applyState() {

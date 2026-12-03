@@ -877,6 +877,7 @@ class PhotoFragment : ViewPagerFragment() {
         }
 
         binding.subsamplingView.apply {
+            translationX = binding.gesturesView.translationX
             translationY = binding.gesturesView.translationY
             setMaxTileSize(if (showHighestQuality) Integer.MAX_VALUE else 4096)
             setMinimumTileDpi(minTileDpi)
@@ -903,6 +904,7 @@ class PhotoFragment : ViewPagerFragment() {
                     val useWidth = if (mImageOrientation == ORIENTATION_ROTATE_90 || mImageOrientation == ORIENTATION_ROTATE_270) sHeight else sWidth
                     val useHeight = if (mImageOrientation == ORIENTATION_ROTATE_90 || mImageOrientation == ORIENTATION_ROTATE_270) sWidth else sHeight
                     doubleTapZoomScale = getDoubleTapZoomScale(useWidth, useHeight)
+                    updatePhotoVerticalAlignment(animate = false)
                     post { updatePhotoVerticalAlignment(animate = false) }
                 }
 
@@ -1048,8 +1050,8 @@ class PhotoFragment : ViewPagerFragment() {
     private fun initMediaNote() {
         val ctx = context ?: return
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
-        binding.mediaCaption.onDisplayStateChanged = {
-            updatePhotoVerticalAlignment(animate = true)
+        binding.mediaCaption.onDisplayStateChanged = { _, animate ->
+            updatePhotoVerticalAlignment(animate = animate)
         }
 
         val targetPath = getNoteTargetPath()
