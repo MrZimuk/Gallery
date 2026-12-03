@@ -877,6 +877,7 @@ class PhotoFragment : ViewPagerFragment() {
         }
 
         binding.subsamplingView.apply {
+            translationY = binding.gesturesView.translationY
             setMaxTileSize(if (showHighestQuality) Integer.MAX_VALUE else 4096)
             setMinimumTileDpi(minTileDpi)
             background = ColorDrawable(Color.TRANSPARENT)
@@ -1153,37 +1154,49 @@ class PhotoFragment : ViewPagerFragment() {
         )
     }
 
-    private fun resolvePhotoAlignmentTarget(): PhotoAlignmentTarget = when {
-        mIsSubsamplingVisible -> {
-            val fullRot = (degreesForRotation(mImageOrientation) + mCurrentRotationDegrees) % FULL_CIRCLE_DEGREES
-            val normalizedRot = (fullRot + FULL_CIRCLE_DEGREES) % FULL_CIRCLE_DEGREES
-            val isRotated = normalizedRot == QUARTER_TURN_DEGREES || normalizedRot == THREE_QUARTER_TURN_DEGREES
-            PhotoAlignmentTarget(
-                width = if (isRotated) binding.subsamplingView.sHeight else binding.subsamplingView.sWidth,
-                height = if (isRotated) binding.subsamplingView.sWidth else binding.subsamplingView.sHeight,
-                isZoomedOut = binding.subsamplingView.isZoomedOut(),
-                views = arrayOf(binding.subsamplingView, binding.gesturesView)
-            )
-        }
-        binding.gifViewFrame.isVisible() -> {
-            PhotoAlignmentTarget(
+    private fun resolvePhotoAlignmentTarget(): PhotoAlignmentTarget {
+        val subsamplingReady = mIsSubsamplingVisible &&
+            binding.subsamplingView.sWidth > 0 &&
+            binding.subsamplingView.sHeight > 0
+        return when {
+            subsamplingReady -> resolveSubsamplingAlignmentTarget()
+            binding.gifViewFrame.isVisible() -> PhotoAlignmentTarget(
                 width = binding.gifViewFrame.width,
                 height = binding.gifViewFrame.height,
                 isZoomedOut = binding.gifViewFrame.controller.state.zoom <= MediaCaptionPositionHelper.ZOOM_TOLERANCE,
                 views = arrayOf(binding.gifViewFrame)
             )
+            else -> resolveGesturesAlignmentTarget()
         }
-        else -> {
-            val settings = binding.gesturesView.controller.settings
-            val drawable = binding.gesturesView.drawable
-            PhotoAlignmentTarget(
-                width = if (settings.hasImageSize()) settings.imageWidth.toInt() else drawable?.intrinsicWidth ?: 0,
-                height = if (settings.hasImageSize()) settings.imageHeight.toInt() else drawable?.intrinsicHeight ?: 0,
-                isZoomedOut = !mHasInitialZoom ||
-                    abs(mCurrentGestureViewZoom - mInitialZoom) < MAX_ZOOM_EQUALITY_TOLERANCE,
-                views = arrayOf(binding.gesturesView)
-            )
+    }
+
+    private fun resolveSubsamplingAlignmentTarget(): PhotoAlignmentTarget {
+        val fullRot = (degreesForRotation(mImageOrientation) + mCurrentRotationDegrees) % FULL_CIRCLE_DEGREES
+        val normalizedRot = (fullRot + FULL_CIRCLE_DEGREES) % FULL_CIRCLE_DEGREES
+        val isRotated = normalizedRot == QUARTER_TURN_DEGREES || normalizedRot == THREE_QUARTER_TURN_DEGREES
+        return PhotoAlignmentTarget(
+            width = if (isRotated) binding.subsamplingView.sHeight else binding.subsamplingView.sWidth,
+            height = if (isRotated) binding.subsamplingView.sWidth else binding.subsamplingView.sHeight,
+            isZoomedOut = binding.subsamplingView.isZoomedOut(),
+            views = arrayOf<android.view.View>(binding.subsamplingView, binding.gesturesView)
+        )
+    }
+
+    private fun resolveGesturesAlignmentTarget(): PhotoAlignmentTarget {
+        val settings = binding.gesturesView.controller.settings
+        val drawable = binding.gesturesView.drawable
+        val views: Array<android.view.View> = if (mIsSubsamplingVisible) {
+            arrayOf(binding.subsamplingView, binding.gesturesView)
+        } else {
+            arrayOf(binding.gesturesView)
         }
+        return PhotoAlignmentTarget(
+            width = if (settings.hasImageSize()) settings.imageWidth.toInt() else drawable?.intrinsicWidth ?: 0,
+            height = if (settings.hasImageSize()) settings.imageHeight.toInt() else drawable?.intrinsicHeight ?: 0,
+            isZoomedOut = !mHasInitialZoom ||
+                abs(mCurrentGestureViewZoom - mInitialZoom) < MAX_ZOOM_EQUALITY_TOLERANCE,
+            views = views
+        )
     }
 
     private class PhotoAlignmentTarget(
