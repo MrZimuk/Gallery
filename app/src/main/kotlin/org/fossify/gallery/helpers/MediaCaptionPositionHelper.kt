@@ -36,6 +36,7 @@ internal object MediaCaptionPositionHelper {
         )
     }
 
+    @Suppress("LongParameterList")
     fun updateVerticalMediaAlignment(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
@@ -47,7 +48,7 @@ internal object MediaCaptionPositionHelper {
         vararg mediaViews: View,
         animate: Boolean = false
     ) {
-        val targetShift = computeShiftUpPx(
+        val targetTranslationY = -computePortraitShiftUpPx(
             viewerActivity = viewerActivity,
             isFullscreen = isFullscreen,
             mediaWidth = mediaWidth,
@@ -56,13 +57,24 @@ internal object MediaCaptionPositionHelper {
             captionView = captionView,
             viewportView = viewportView
         )
-        val targetTranslationY = -targetShift
+        val targetTranslationX = computeLandscapeShiftXPx(
+            mediaWidth = mediaWidth,
+            mediaHeight = mediaHeight,
+            isZoomedOut = isZoomedOut,
+            captionView = captionView,
+            viewportView = viewportView
+        )
         mediaViews.forEach { target ->
-            if (target.translationY != targetTranslationY) {
+            if (target.translationX != targetTranslationX || target.translationY != targetTranslationY) {
                 if (animate) {
-                    target.animate().translationY(targetTranslationY).setDuration(ANIM_DURATION_MS).start()
+                    target.animate()
+                        .translationX(targetTranslationX)
+                        .translationY(targetTranslationY)
+                        .setDuration(ANIM_DURATION_MS)
+                        .start()
                 } else {
                     target.animate().cancel()
+                    target.translationX = targetTranslationX
                     target.translationY = targetTranslationY
                 }
             }
@@ -70,7 +82,7 @@ internal object MediaCaptionPositionHelper {
     }
 
     @Suppress("ReturnCount", "LongParameterList")
-    private fun computeShiftUpPx(
+    private fun computePortraitShiftUpPx(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
         mediaWidth: Int,
@@ -101,6 +113,38 @@ internal object MediaCaptionPositionHelper {
         return (topSpace - safeTopPx).coerceAtLeast(0f)
     }
 
+    @Suppress("ReturnCount")
+    private fun computeLandscapeShiftXPx(
+        mediaWidth: Int,
+        mediaHeight: Int,
+        isZoomedOut: Boolean,
+        captionView: MediaCaptionView,
+        viewportView: View
+    ): Float {
+        val context = viewportView.context
+        val config = context.config
+        if (config.noteLandscapeMode != NOTE_LANDSCAPE_SIDE_PANEL_SHIFT_MEDIA) return 0f
+        if (context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return 0f
+        if (captionView.state != MediaCaptionView.DisplayState.EXPANDED) return 0f
+        if (mediaWidth <= 1 || mediaHeight <= 1 || !isZoomedOut) return 0f
+
+        val viewportWidth = viewportView.width
+        val viewportHeight = viewportView.height
+        if (viewportWidth <= 0 || viewportHeight <= 0) return 0f
+
+        val displayedWidth = minOf(
+            viewportWidth.toFloat(),
+            viewportHeight.toFloat() * (mediaWidth.toFloat() / mediaHeight.toFloat())
+        )
+        val sideSpace = (viewportWidth - displayedWidth) / 2f
+        if (sideSpace <= 0f) return 0f
+
+        val panelOnRight = config.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT
+        val safeOppositePx = computeSafeHorizontalInsetPx(viewportView, checkLeft = panelOnRight)
+        val shift = (sideSpace - safeOppositePx).coerceAtLeast(0f)
+        return if (panelOnRight) -shift else shift
+    }
+
     private fun computeSafeTopPx(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
@@ -115,5 +159,13 @@ internal object MediaCaptionPositionHelper {
         val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         val topSystemInset = rootInsets.getInsetsIgnoringVisibility(insetTypes).top
         return if (showNotch) topSystemInset.toFloat() else 0f
+    }
+
+    private fun computeSafeHorizontalInsetPx(viewportView: View, checkLeft: Boolean): Float {
+        val rootInsets = ViewCompat.getRootWindowInsets(viewportView) ?: return 0f
+        if (!viewportView.context.config.showNotch) return 0f
+        val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val insets = rootInsets.getInsetsIgnoringVisibility(insetTypes)
+        return (if (checkLeft) insets.left else insets.right).toFloat()
     }
 }

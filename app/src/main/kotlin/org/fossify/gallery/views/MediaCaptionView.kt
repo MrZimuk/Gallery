@@ -15,6 +15,7 @@ import org.fossify.gallery.R
 import org.fossify.gallery.databinding.LayoutMediaCaptionBinding
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
+import org.fossify.gallery.helpers.NOTE_LANDSCAPE_BOTTOM_BAR
 import kotlin.math.min
 
 class CaptionScrollView @JvmOverloads constructor(
@@ -38,11 +39,19 @@ class CaptionScrollView @JvmOverloads constructor(
             }
         }
 
+    var useLandscapeSideBoost: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val minFloor = resources.getDimensionPixelSize(R.dimen.media_caption_min_height)
         val screenHeight = resources.displayMetrics.heightPixels
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val effectiveRatio = if (isLandscape) {
+        val effectiveRatio = if (isLandscape && useLandscapeSideBoost) {
             (heightRatio * LANDSCAPE_HEIGHT_BOOST).coerceIn(MIN_LANDSCAPE_RATIO, MAX_LANDSCAPE_RATIO)
         } else {
             heightRatio
@@ -158,16 +167,19 @@ class MediaCaptionView @JvmOverloads constructor(
         applyPreferences()
     }
 
+    @SuppressLint("RtlHardcoded")
     fun applyPreferences() {
         val cfg = context.config
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val useSidePanel = isLandscape && cfg.noteLandscapeMode != NOTE_LANDSCAPE_BOTTOM_BAR
         val cornerGravity = if (cfg.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT) {
-            Gravity.END
+            Gravity.RIGHT
         } else {
-            Gravity.START
+            Gravity.LEFT
         }
 
         binding.mediaCaptionScroll.heightRatio = cfg.noteCaptionHeightPercent / PERCENT_DIVISOR
+        binding.mediaCaptionScroll.useLandscapeSideBoost = useSidePanel
 
         val buttonParams = binding.mediaCaptionMinimizedButton.layoutParams as LayoutParams
         val targetButtonGravity = Gravity.BOTTOM or cornerGravity
@@ -177,14 +189,14 @@ class MediaCaptionView @JvmOverloads constructor(
         }
 
         val cardParams = binding.mediaCaptionExpandedCard.layoutParams as LayoutParams
-        val targetCardWidth = if (isLandscape) {
+        val targetCardWidth = if (useSidePanel) {
             val minW = resources.getDimensionPixelSize(R.dimen.media_caption_landscape_min_width)
             val maxW = resources.getDimensionPixelSize(R.dimen.media_caption_landscape_max_width)
             (resources.displayMetrics.widthPixels * LANDSCAPE_PANEL_WIDTH_RATIO).toInt().coerceIn(minW, maxW)
         } else {
             LayoutParams.MATCH_PARENT
         }
-        val targetCardGravity = if (isLandscape) {
+        val targetCardGravity = if (useSidePanel) {
             Gravity.BOTTOM or cornerGravity
         } else {
             Gravity.BOTTOM

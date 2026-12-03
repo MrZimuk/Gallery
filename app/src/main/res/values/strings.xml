@@ -294,6 +294,10 @@
     <string name="note_corner_bottom_left">Bottom-left</string>
     <string name="note_corner_bottom_right">Bottom-right</string>
     <string name="note_align_vertical_media_top">Align vertical/square media to top when note is open</string>
+    <string name="note_landscape_mode_label">Note layout in landscape</string>
+    <string name="note_landscape_side_panel">Side panel</string>
+    <string name="note_landscape_bottom_bar">Bottom bar</string>
+    <string name="note_landscape_side_panel_shift">Side panel (move media aside)</string>
 
     <!-- Errors -->
     <string name="failed_to_load_media">Failed to load media.</string>

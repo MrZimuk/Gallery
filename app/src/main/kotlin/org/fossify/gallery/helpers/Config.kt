@@ -167,6 +167,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, false)
         set(align) = prefs.edit().putBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, align).apply()
 
+    var noteLandscapeMode: Int
+        get() = prefs.getInt(NOTE_LANDSCAPE_MODE, NOTE_LANDSCAPE_SIDE_PANEL)
+        set(mode) = prefs.edit().putInt(NOTE_LANDSCAPE_MODE, mode).apply()
+
     fun addExcludedFolder(path: String) {
         addExcludedFolders(HashSet<String>(Arrays.asList(path)))
     }

@@ -100,6 +100,7 @@ class SettingsActivity : SimpleActivity() {
         setupManageExtendedDetails()
         setupNoteCaptionHeight()
         setupNoteCaptionCorner()
+        setupNoteLandscapeMode()
         setupNoteAlignVerticalMediaTop()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
@@ -697,6 +698,30 @@ class SettingsActivity : SimpleActivity() {
         }
     )
 
+    private fun setupNoteLandscapeMode() {
+        binding.settingsNoteLandscapeMode.text = getNoteLandscapeModeText()
+        binding.settingsNoteLandscapeModeHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(NOTE_LANDSCAPE_SIDE_PANEL, getString(R.string.note_landscape_side_panel)),
+                RadioItem(NOTE_LANDSCAPE_SIDE_PANEL_SHIFT_MEDIA, getString(R.string.note_landscape_side_panel_shift)),
+                RadioItem(NOTE_LANDSCAPE_BOTTOM_BAR, getString(R.string.note_landscape_bottom_bar))
+            )
+
+            RadioGroupDialog(this@SettingsActivity, items, config.noteLandscapeMode) {
+                config.noteLandscapeMode = it as Int
+                binding.settingsNoteLandscapeMode.text = getNoteLandscapeModeText()
+            }
+        }
+    }
+
+    private fun getNoteLandscapeModeText() = getString(
+        when (config.noteLandscapeMode) {
+            NOTE_LANDSCAPE_BOTTOM_BAR -> R.string.note_landscape_bottom_bar
+            NOTE_LANDSCAPE_SIDE_PANEL_SHIFT_MEDIA -> R.string.note_landscape_side_panel_shift
+            else -> R.string.note_landscape_side_panel
+        }
+    )
+
     private fun setupNoteAlignVerticalMediaTop() {
         binding.settingsNoteAlignVerticalMediaTop.isChecked = config.noteAlignVerticalMediaTop
         binding.settingsNoteAlignVerticalMediaTopHolder.setOnClickListener {
@@ -1011,6 +1036,7 @@ class SettingsActivity : SimpleActivity() {
                 put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
                 put(NOTE_CAPTION_HEIGHT_PERCENT, config.noteCaptionHeightPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
+                put(NOTE_LANDSCAPE_MODE, config.noteLandscapeMode)
                 put(NOTE_ALIGN_VERTICAL_MEDIA_TOP, config.noteAlignVerticalMediaTop)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
@@ -1161,6 +1187,7 @@ class SettingsActivity : SimpleActivity() {
                 NOTE_IGNORED_FOLDERS -> config.addNoteIgnoredFolders(value.toStringSet())
                 NOTE_CAPTION_HEIGHT_PERCENT -> config.noteCaptionHeightPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
+                NOTE_LANDSCAPE_MODE -> config.noteLandscapeMode = value.toInt()
                 NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.noteAlignVerticalMediaTop = value.toBoolean()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()

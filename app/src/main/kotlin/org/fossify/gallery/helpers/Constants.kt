@@ -34,6 +34,7 @@ const val NOTE_IGNORED_FOLDERS = "note_ignored_folders"
 const val NOTE_CAPTION_HEIGHT_PERCENT = "note_caption_height_percent"
 const val NOTE_CAPTION_CORNER = "note_caption_corner"
 const val NOTE_ALIGN_VERTICAL_MEDIA_TOP = "note_align_vertical_media_top"
+const val NOTE_LANDSCAPE_MODE = "note_landscape_mode"
 
 const val DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT = 32
 const val MIN_NOTE_CAPTION_HEIGHT_PERCENT = 15
@@ -41,6 +42,10 @@ const val MAX_NOTE_CAPTION_HEIGHT_PERCENT = 80
 
 const val NOTE_CORNER_BOTTOM_LEFT = 0
 const val NOTE_CORNER_BOTTOM_RIGHT = 1
+
+const val NOTE_LANDSCAPE_SIDE_PANEL = 0
+const val NOTE_LANDSCAPE_BOTTOM_BAR = 1
+const val NOTE_LANDSCAPE_SIDE_PANEL_SHIFT_MEDIA = 2
 const val FILTER_MEDIA = "filter_media"
 const val DEFAULT_FOLDER = "default_folder"
 const val DIR_COLUMN_CNT = "dir_column_cnt"
