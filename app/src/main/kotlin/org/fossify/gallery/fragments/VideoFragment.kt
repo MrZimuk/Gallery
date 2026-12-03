@@ -49,6 +49,8 @@ import org.fossify.gallery.mjpeg.MjpegRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import com.alexvasilkov.gestures.GestureController
+import com.alexvasilkov.gestures.State
 import com.bumptech.glide.Glide
 import org.fossify.gallery.helpers.Mp4Recoverer
 import org.fossify.gallery.mjpeg.MjpegThumbnailExtractor
@@ -87,6 +89,7 @@ import org.fossify.gallery.helpers.EXOPLAYER_MAX_BUFFER_MS
 import org.fossify.gallery.helpers.EXOPLAYER_MIN_BUFFER_MS
 import org.fossify.gallery.helpers.FAST_FORWARD_VIDEO_MS
 import org.fossify.gallery.helpers.MEDIUM
+import org.fossify.gallery.helpers.MediaCaptionPositionHelper
 import org.fossify.gallery.helpers.MediaNoteHelper
 import org.fossify.gallery.helpers.SHOULD_INIT_FRAGMENT
 import org.fossify.gallery.interfaces.PlaybackSpeedListener
@@ -334,6 +337,13 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
             mWasFragmentInit = true
             setVideoSize()
 
+            binding.videoSurfaceFrame.controller.addOnStateChangeListener(object :
+                GestureController.OnStateChangeListener {
+                override fun onStateChanged(state: State) {
+                    updateVideoVerticalAlignment(animate = false)
+                }
+            })
+
             binding.apply {
                 mBrightnessSideScroll.initialize(
                     activity,
@@ -389,6 +399,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
             requireContext().config      // make sure we get a new config, in case the user changed something in the app settings
         requireActivity().updateTextColors(binding.videoHolder)
         binding.mediaCaption.applyCaptionTextColors()
+        updateVideoVerticalAlignment(animate = false)
         val allowVideoGestures = mConfig.allowVideoGestures
         mTextureView.beGoneIf(mConfig.gestureVideoPlayer || mIsPanorama)
         binding.videoSurfaceFrame.beGoneIf(mTextureView.isGone())
@@ -433,6 +444,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         setVideoSize()
         binding.videoSurfaceFrame.onGlobalLayout {
             binding.videoSurfaceFrame.controller.resetState()
+            updateVideoVerticalAlignment(animate = false)
         }
     }
 
@@ -648,6 +660,9 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
     private fun initMediaNote() {
         val ctx = context ?: return
         (activity as? BaseViewerActivity)?.applyProperHorizontalInsets(binding.mediaCaption)
+        binding.mediaCaption.onDisplayStateChanged = {
+            updateVideoVerticalAlignment(animate = true)
+        }
 
         if (!MediaNoteHelper.isSupported(ctx, mMedium.path)) {
             binding.mediaCaption.setNote(null)
@@ -660,6 +675,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
                 if (isAdded) {
                     binding.mediaCaption.setNote(note)
                     binding.mediaCaption.applyCaptionTextColors()
+        updateVideoVerticalAlignment(animate = false)
                     listener?.onNoteStateChanged()
                 }
             }
@@ -720,6 +736,7 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
                 }
             }
         }
+        updateVideoVerticalAlignment(animate = true)
     }
 
     private fun showPlaybackSpeedPicker() {
@@ -1040,6 +1057,21 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
             }
             mTextureView.layoutParams = this
         }
+        mTextureView.post { updateVideoVerticalAlignment(animate = false) }
+    }
+
+    private fun updateVideoVerticalAlignment(animate: Boolean) {
+        if (!isAdded) return
+        MediaCaptionPositionHelper.updateVerticalVideoAlignment(
+            viewerActivity = activity as? BaseViewerActivity,
+            isFullscreen = mIsFullscreen,
+            videoSize = mVideoSize,
+            captionView = binding.mediaCaption,
+            viewportView = binding.videoSurfaceFrame,
+            binding.videoSurface,
+            binding.videoPreview,
+            animate = animate
+        )
     }
 
     private fun handleTouchHoldEvent(event: MotionEvent) {

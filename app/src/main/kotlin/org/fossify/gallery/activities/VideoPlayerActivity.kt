@@ -52,6 +52,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.google.android.material.appbar.AppBarLayout
+import com.alexvasilkov.gestures.GestureController
+import com.alexvasilkov.gestures.State
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.beVisibleIf
@@ -88,6 +90,7 @@ import org.fossify.gallery.helpers.EXOPLAYER_MIN_BUFFER_MS
 import org.fossify.gallery.helpers.FAST_FORWARD_VIDEO_MS
 import org.fossify.gallery.helpers.GO_TO_NEXT_ITEM
 import org.fossify.gallery.helpers.GO_TO_PREV_ITEM
+import org.fossify.gallery.helpers.MediaCaptionPositionHelper
 import org.fossify.gallery.helpers.HIDE_SYSTEM_UI_DELAY
 import org.fossify.gallery.helpers.MAX_CLOSE_DOWN_GESTURE_DURATION
 import org.fossify.gallery.helpers.MediaNoteHelper
@@ -185,6 +188,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         mOriginalBrightness = window.updateBrightness(config.maxBrightness, mOriginalBrightness)
         updateTextColors(binding.videoPlayerHolder)
         binding.mediaCaption.applyCaptionTextColors()
+        updateVideoVerticalAlignment(animate = false)
     }
 
     override fun onPause() {
@@ -247,6 +251,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         initTimeHolder()
         binding.videoSurfaceFrame.onGlobalLayout {
             binding.videoSurfaceFrame.controller.resetState()
+            updateVideoVerticalAlignment(animate = false)
         }
     }
 
@@ -298,6 +303,12 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
         binding.videoSurfaceFrame.setOnClickListener { toggleFullscreen() }
         binding.videoSurfaceFrame.controller.settings.swallowDoubleTaps = true
+        binding.videoSurfaceFrame.controller.addOnStateChangeListener(object :
+            GestureController.OnStateChangeListener {
+            override fun onStateChanged(state: State) {
+                updateVideoVerticalAlignment(animate = false)
+            }
+        })
 
         binding.bottomVideoTimeHolder.videoNextFile.beVisibleIf(
             intent.getBooleanExtra(
@@ -383,6 +394,9 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
 
     private fun initMediaNote() {
         applyProperHorizontalInsets(binding.mediaCaption)
+        binding.mediaCaption.onDisplayStateChanged = {
+            updateVideoVerticalAlignment(animate = true)
+        }
 
         val target = getNoteTargetPath()
         if (target.isEmpty() || !MediaNoteHelper.isSupported(this, target)) {
@@ -397,6 +411,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
                 if (!isDestroyed) {
                     binding.mediaCaption.setNote(note)
                     binding.mediaCaption.applyCaptionTextColors()
+        updateVideoVerticalAlignment(animate = false)
                     refreshNoteMenuItems()
                 }
             }
@@ -409,6 +424,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         editMediaNote(target, binding.mediaCaption.currentNote()) { newNote ->
             binding.mediaCaption.setNote(newNote, forceShow = true)
             binding.mediaCaption.applyCaptionTextColors()
+        updateVideoVerticalAlignment(animate = false)
             refreshNoteMenuItems()
         }
     }
@@ -696,6 +712,19 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
                 requestedOrientation = SCREEN_ORIENTATION_PORTRAIT
             }
         }
+        binding.videoSurface.post { updateVideoVerticalAlignment(animate = false) }
+    }
+
+    private fun updateVideoVerticalAlignment(animate: Boolean) {
+        MediaCaptionPositionHelper.updateVerticalVideoAlignment(
+            viewerActivity = this,
+            isFullscreen = mIsFullscreen,
+            videoSize = mVideoSize,
+            captionView = binding.mediaCaption,
+            viewportView = binding.videoSurfaceFrame,
+            binding.videoSurface,
+            animate = animate
+        )
     }
 
     private fun toggleOrientation(orientation: Int) {
@@ -751,6 +780,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         }.withEndAction {
             binding.videoAppbar.beVisibleIf(newAlpha == 1f)
         }.start()
+        updateVideoVerticalAlignment(animate = true)
     }
 
     private fun showPlaybackSpeedPicker() {

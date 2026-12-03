@@ -163,6 +163,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getInt(NOTE_CAPTION_CORNER, NOTE_CORNER_BOTTOM_LEFT)
         set(corner) = prefs.edit().putInt(NOTE_CAPTION_CORNER, corner).apply()
 
+    var noteAlignVerticalVideoTop: Boolean
+        get() = prefs.getBoolean(NOTE_ALIGN_VERTICAL_VIDEO_TOP, false)
+        set(align) = prefs.edit().putBoolean(NOTE_ALIGN_VERTICAL_VIDEO_TOP, align).apply()
+
     fun addExcludedFolder(path: String) {
         addExcludedFolders(HashSet<String>(Arrays.asList(path)))
     }

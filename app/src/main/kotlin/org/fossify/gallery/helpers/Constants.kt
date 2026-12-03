@@ -33,6 +33,7 @@ const val PINNED_FOLDERS = "pinned_folders"
 const val NOTE_IGNORED_FOLDERS = "note_ignored_folders"
 const val NOTE_CAPTION_HEIGHT_PERCENT = "note_caption_height_percent"
 const val NOTE_CAPTION_CORNER = "note_caption_corner"
+const val NOTE_ALIGN_VERTICAL_VIDEO_TOP = "note_align_vertical_video_top"
 
 const val DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT = 32
 const val MIN_NOTE_CAPTION_HEIGHT_PERCENT = 15

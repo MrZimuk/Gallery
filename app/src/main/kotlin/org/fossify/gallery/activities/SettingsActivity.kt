@@ -100,6 +100,7 @@ class SettingsActivity : SimpleActivity() {
         setupManageExtendedDetails()
         setupNoteCaptionHeight()
         setupNoteCaptionCorner()
+        setupNoteAlignVerticalVideoTop()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
         setupUseRecycleBin()
@@ -696,6 +697,14 @@ class SettingsActivity : SimpleActivity() {
         }
     )
 
+    private fun setupNoteAlignVerticalVideoTop() {
+        binding.settingsNoteAlignVerticalVideoTop.isChecked = config.noteAlignVerticalVideoTop
+        binding.settingsNoteAlignVerticalVideoTopHolder.setOnClickListener {
+            binding.settingsNoteAlignVerticalVideoTop.toggle()
+            config.noteAlignVerticalVideoTop = binding.settingsNoteAlignVerticalVideoTop.isChecked
+        }
+    }
+
     private fun setupScreenRotation() {
         binding.settingsScreenRotation.text = getScreenRotationText()
         binding.settingsScreenRotationHolder.setOnClickListener {
@@ -1002,6 +1011,7 @@ class SettingsActivity : SimpleActivity() {
                 put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
                 put(NOTE_CAPTION_HEIGHT_PERCENT, config.noteCaptionHeightPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
+                put(NOTE_ALIGN_VERTICAL_VIDEO_TOP, config.noteAlignVerticalVideoTop)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
                 put(DIR_COLUMN_CNT, config.dirColumnCnt)
@@ -1151,6 +1161,7 @@ class SettingsActivity : SimpleActivity() {
                 NOTE_IGNORED_FOLDERS -> config.addNoteIgnoredFolders(value.toStringSet())
                 NOTE_CAPTION_HEIGHT_PERCENT -> config.noteCaptionHeightPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
+                NOTE_ALIGN_VERTICAL_VIDEO_TOP -> config.noteAlignVerticalVideoTop = value.toBoolean()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()
                 DIR_COLUMN_CNT -> config.dirColumnCnt = value.toInt()

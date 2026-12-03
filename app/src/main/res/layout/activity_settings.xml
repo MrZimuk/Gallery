@@ -808,6 +808,21 @@
 
             </RelativeLayout>
 
+            <RelativeLayout
+                android:id="@+id/settings_note_align_vertical_video_top_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_note_align_vertical_video_top"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/note_align_vertical_video_top" />
+
+            </RelativeLayout>
+
             <include
                 android:id="@+id/settings_media_notes_divider"
                 layout="@layout/divider" />
