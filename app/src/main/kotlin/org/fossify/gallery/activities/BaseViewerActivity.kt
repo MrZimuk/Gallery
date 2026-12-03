@@ -68,14 +68,18 @@ abstract class BaseViewerActivity : SimpleActivity() {
         }
     }
 
-    fun applyProperHorizontalInsets(view: View) {
+    fun applyProperHorizontalInsets(view: View, useNoteCutoutPreference: Boolean = false) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
+            val skipCutout = useNoteCutoutPreference && config.noteIgnoreCameraCutout
             if (config.showNotch) {
-                val systemAndCutout =
+                val targetInsets = if (skipCutout) {
+                    insets.getInsets(Type.systemBars())
+                } else {
                     insets.getInsetsIgnoringVisibility(Type.systemBars() or Type.displayCutout())
+                }
                 view.updateMarginWithBase(
-                    left = systemAndCutout.left,
-                    right = systemAndCutout.right
+                    left = targetInsets.left,
+                    right = targetInsets.right
                 )
             } else {
                 val system = insets.getInsetsIgnoringVisibility(Type.systemBars())

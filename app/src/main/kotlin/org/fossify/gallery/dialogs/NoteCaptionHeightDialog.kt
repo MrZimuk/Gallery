@@ -14,10 +14,13 @@ import org.fossify.gallery.R
 import org.fossify.gallery.databinding.DialogNoteCaptionHeightBinding
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
 import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.MAX_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.MAX_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
 import org.fossify.gallery.helpers.MAX_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.MIN_NOTE_CAPTION_HEIGHT_PERCENT
+import org.fossify.gallery.helpers.MIN_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
 import org.fossify.gallery.helpers.MIN_NOTE_CAPTION_OPACITY_PERCENT
 
 class NoteCaptionHeightDialog(
@@ -28,6 +31,7 @@ class NoteCaptionHeightDialog(
     enum class Mode {
         VERTICAL_HEIGHT,
         HORIZONTAL_HEIGHT,
+        LANDSCAPE_WIDTH,
         OPACITY
     }
 
@@ -36,23 +40,28 @@ class NoteCaptionHeightDialog(
 
     private val minValue = when (mode) {
         Mode.OPACITY -> MIN_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.LANDSCAPE_WIDTH -> MIN_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
         Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> MIN_NOTE_CAPTION_HEIGHT_PERCENT
     }
     private val maxValue = when (mode) {
         Mode.OPACITY -> MAX_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.LANDSCAPE_WIDTH -> MAX_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
         Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> MAX_NOTE_CAPTION_HEIGHT_PERCENT
     }
     private val defaultValue = when (mode) {
         Mode.OPACITY -> DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
+        Mode.LANDSCAPE_WIDTH -> DEFAULT_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT
         Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> DEFAULT_NOTE_CAPTION_HEIGHT_PERCENT
     }
     private val titleRes = when (mode) {
         Mode.VERTICAL_HEIGHT -> R.string.note_caption_height_vertical_label
         Mode.HORIZONTAL_HEIGHT -> R.string.note_caption_height_horizontal_label
+        Mode.LANDSCAPE_WIDTH -> R.string.note_caption_width_label
         Mode.OPACITY -> R.string.note_caption_opacity_label
     }
     private val hintRes = when (mode) {
         Mode.OPACITY -> R.string.note_caption_opacity_hint
+        Mode.LANDSCAPE_WIDTH -> R.string.note_caption_width_hint
         Mode.VERTICAL_HEIGHT, Mode.HORIZONTAL_HEIGHT -> R.string.note_caption_height_hint
     }
 
@@ -60,6 +69,7 @@ class NoteCaptionHeightDialog(
         val current = when (mode) {
             Mode.VERTICAL_HEIGHT -> activity.config.noteCaptionHeightVerticalPercent
             Mode.HORIZONTAL_HEIGHT -> activity.config.noteCaptionHeightHorizontalPercent
+            Mode.LANDSCAPE_WIDTH -> activity.config.noteCaptionLandscapeWidthPercent
             Mode.OPACITY -> activity.config.noteCaptionOpacityPercent
         }
         val primaryColor = activity.getProperPrimaryColor()
@@ -115,6 +125,7 @@ class NoteCaptionHeightDialog(
         when (mode) {
             Mode.VERTICAL_HEIGHT -> activity.config.noteCaptionHeightVerticalPercent = clamped
             Mode.HORIZONTAL_HEIGHT -> activity.config.noteCaptionHeightHorizontalPercent = clamped
+            Mode.LANDSCAPE_WIDTH -> activity.config.noteCaptionLandscapeWidthPercent = clamped
             Mode.OPACITY -> activity.config.noteCaptionOpacityPercent = clamped
         }
         callback()

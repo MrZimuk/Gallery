@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
 import androidx.core.widget.NestedScrollView
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beVisible
@@ -33,8 +34,6 @@ class CaptionScrollView @JvmOverloads constructor(
 
     companion object {
         const val DEFAULT_HEIGHT_RATIO = 0.32f
-        private const val LANDSCAPE_HEIGHT_BOOST = 1.5f
-        private const val MAX_LANDSCAPE_RATIO = 0.72f
     }
 
     var heightRatio: Float = DEFAULT_HEIGHT_RATIO
@@ -45,7 +44,7 @@ class CaptionScrollView @JvmOverloads constructor(
             }
         }
 
-    var useLandscapeSideBoost: Boolean = true
+    var safeTopClearancePx: Int = 0
         set(value) {
             if (field != value) {
                 field = value
@@ -62,24 +61,21 @@ class CaptionScrollView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val minFloor = resources.getDimensionPixelSize(R.dimen.media_caption_min_height)
         val screenHeight = resources.displayMetrics.heightPixels
-        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val effectiveRatio = if (isLandscape && useLandscapeSideBoost) {
-            (heightRatio * LANDSCAPE_HEIGHT_BOOST).coerceAtMost(MAX_LANDSCAPE_RATIO)
-        } else {
-            heightRatio
-        }
-        var screenMax = (screenHeight * effectiveRatio).toInt().coerceAtLeast(minFloor)
-        if (isLandscape) {
-            val topReserve = resources.getDimensionPixelSize(R.dimen.media_caption_landscape_top_reserve)
-            screenMax = min(screenMax, (screenHeight - topReserve).coerceAtLeast(minFloor))
-        }
+        val screenMax = (screenHeight * heightRatio).toInt().coerceAtLeast(minFloor)
         val mode = MeasureSpec.getMode(heightMeasureSpec)
         val size = MeasureSpec.getSize(heightMeasureSpec)
-        val cappedSpec = when (mode) {
-            MeasureSpec.AT_MOST, MeasureSpec.EXACTLY -> MeasureSpec.makeMeasureSpec(min(size, screenMax), mode)
-            else -> MeasureSpec.makeMeasureSpec(screenMax, MeasureSpec.AT_MOST)
+        val cappedSize = if (mode == MeasureSpec.AT_MOST || mode == MeasureSpec.EXACTLY) {
+            val safeAvailable = (size - safeTopClearancePx).coerceAtLeast(min(size, minFloor))
+            min(safeAvailable, screenMax)
+        } else {
+            screenMax
         }
-        super.onMeasure(widthMeasureSpec, cappedSpec)
+        val specMode = if (mode == MeasureSpec.EXACTLY || mode == MeasureSpec.AT_MOST) {
+            mode
+        } else {
+            MeasureSpec.AT_MOST
+        }
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cappedSize, specMode))
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -152,6 +148,7 @@ class MediaCaptionView @JvmOverloads constructor(
 
     private var currentText: String? = null
     private var isHorizontalMedia: Boolean = false
+    private var lastIgnoreCameraCutout: Boolean? = null
 
     init {
         beGone()
@@ -206,12 +203,14 @@ class MediaCaptionView @JvmOverloads constructor(
 
     fun currentNote(): String? = currentText
 
-    fun setMediaOrientation(mediaWidth: Int, mediaHeight: Int) {
-        if (mediaWidth <= 0 || mediaHeight <= 0) return
-        val horizontal = mediaWidth > mediaHeight
-        if (isHorizontalMedia != horizontal) {
-            isHorizontalMedia = horizontal
-            applyPreferences()
+    fun updateLayoutBounds(mediaWidth: Int, mediaHeight: Int, safeTopClearancePx: Int) {
+        binding.mediaCaptionScroll.safeTopClearancePx = safeTopClearancePx
+        if (mediaWidth > 0 && mediaHeight > 0) {
+            val horizontal = mediaWidth > mediaHeight
+            if (isHorizontalMedia != horizontal) {
+                isHorizontalMedia = horizontal
+                applyPreferences()
+            }
         }
     }
 
@@ -225,6 +224,10 @@ class MediaCaptionView @JvmOverloads constructor(
     @SuppressLint("RtlHardcoded")
     fun applyPreferences() {
         val cfg = context.config
+        if (lastIgnoreCameraCutout != cfg.noteIgnoreCameraCutout) {
+            lastIgnoreCameraCutout = cfg.noteIgnoreCameraCutout
+            ViewCompat.requestApplyInsets(this)
+        }
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val useSidePanel = isLandscape && cfg.noteLandscapeMode != NOTE_LANDSCAPE_BOTTOM_BAR
         val cornerGravity = if (cfg.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT) {
@@ -239,7 +242,6 @@ class MediaCaptionView @JvmOverloads constructor(
             cfg.noteCaptionHeightVerticalPercent
         }
         binding.mediaCaptionScroll.heightRatio = heightPercent / PERCENT_DIVISOR
-        binding.mediaCaptionScroll.useLandscapeSideBoost = useSidePanel
         applyCaptionBackground(cfg.noteCaptionOpacityPercent)
 
         val buttonParams = binding.mediaCaptionMinimizedButton.layoutParams as LayoutParams
@@ -253,7 +255,8 @@ class MediaCaptionView @JvmOverloads constructor(
         val targetCardWidth = if (useSidePanel) {
             val minW = resources.getDimensionPixelSize(R.dimen.media_caption_landscape_min_width)
             val maxW = resources.getDimensionPixelSize(R.dimen.media_caption_landscape_max_width)
-            (resources.displayMetrics.widthPixels * LANDSCAPE_PANEL_WIDTH_RATIO).toInt().coerceIn(minW, maxW)
+            val widthRatio = cfg.noteCaptionLandscapeWidthPercent / PERCENT_DIVISOR
+            (resources.displayMetrics.widthPixels * widthRatio).toInt().coerceIn(minW, maxW)
         } else {
             LayoutParams.MATCH_PARENT
         }
@@ -317,7 +320,6 @@ class MediaCaptionView @JvmOverloads constructor(
 
     companion object {
         private const val PERCENT_DIVISOR = 100f
-        private const val LANDSCAPE_PANEL_WIDTH_RATIO = 0.36f
         private const val MAX_COLOR_CHANNEL = 255
         private const val CAPTION_BG_CHANNEL = 0x12
         private const val MAX_STROKE_ALPHA = 0x33

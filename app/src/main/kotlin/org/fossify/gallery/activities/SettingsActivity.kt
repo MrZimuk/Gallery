@@ -100,10 +100,12 @@ class SettingsActivity : SimpleActivity() {
         setupManageExtendedDetails()
         setupNoteCaptionHeightVertical()
         setupNoteCaptionHeightHorizontal()
+        setupNoteCaptionWidth()
         setupNoteCaptionOpacity()
         setupNoteCaptionCorner()
         setupNoteLandscapeMode()
         setupNoteAlignVerticalMediaTop()
+        setupNoteIgnoreCameraCutout()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
         setupUseRecycleBin()
@@ -681,6 +683,15 @@ class SettingsActivity : SimpleActivity() {
         )
     }
 
+    private fun setupNoteCaptionWidth() {
+        setupNotePercentSetting(
+            holder = binding.settingsNoteCaptionWidthHolder,
+            valueView = binding.settingsNoteCaptionWidth,
+            mode = NoteCaptionHeightDialog.Mode.LANDSCAPE_WIDTH,
+            readPercent = { config.noteCaptionLandscapeWidthPercent }
+        )
+    }
+
     private fun setupNoteCaptionOpacity() {
         setupNotePercentSetting(
             holder = binding.settingsNoteCaptionOpacityHolder,
@@ -756,6 +767,15 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsNoteAlignVerticalMediaTopHolder.setOnClickListener {
             binding.settingsNoteAlignVerticalMediaTop.toggle()
             config.noteAlignVerticalMediaTop = binding.settingsNoteAlignVerticalMediaTop.isChecked
+        }
+    }
+
+    private fun setupNoteIgnoreCameraCutout() {
+        binding.settingsNoteIgnoreCameraCutoutHolder.beVisibleIf(isPiePlus())
+        binding.settingsNoteIgnoreCameraCutout.isChecked = config.noteIgnoreCameraCutout
+        binding.settingsNoteIgnoreCameraCutoutHolder.setOnClickListener {
+            binding.settingsNoteIgnoreCameraCutout.toggle()
+            config.noteIgnoreCameraCutout = binding.settingsNoteIgnoreCameraCutout.isChecked
         }
     }
 
@@ -1065,10 +1085,12 @@ class SettingsActivity : SimpleActivity() {
                 put(NOTE_IGNORED_FOLDERS, TextUtils.join(",", config.noteIgnoredFolders))
                 put(NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT, config.noteCaptionHeightVerticalPercent)
                 put(NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT, config.noteCaptionHeightHorizontalPercent)
+                put(NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT, config.noteCaptionLandscapeWidthPercent)
                 put(NOTE_CAPTION_OPACITY_PERCENT, config.noteCaptionOpacityPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
                 put(NOTE_LANDSCAPE_MODE, config.noteLandscapeMode)
                 put(NOTE_ALIGN_VERTICAL_MEDIA_TOP, config.noteAlignVerticalMediaTop)
+                put(NOTE_IGNORE_CAMERA_CUTOUT, config.noteIgnoreCameraCutout)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
                 put(DIR_COLUMN_CNT, config.dirColumnCnt)
@@ -1223,10 +1245,12 @@ class SettingsActivity : SimpleActivity() {
                 }
                 NOTE_CAPTION_HEIGHT_VERTICAL_PERCENT -> config.noteCaptionHeightVerticalPercent = value.toInt()
                 NOTE_CAPTION_HEIGHT_HORIZONTAL_PERCENT -> config.noteCaptionHeightHorizontalPercent = value.toInt()
+                NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT -> config.noteCaptionLandscapeWidthPercent = value.toInt()
                 NOTE_CAPTION_OPACITY_PERCENT -> config.noteCaptionOpacityPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
                 NOTE_LANDSCAPE_MODE -> config.noteLandscapeMode = value.toInt()
                 NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.noteAlignVerticalMediaTop = value.toBoolean()
+                NOTE_IGNORE_CAMERA_CUTOUT -> config.noteIgnoreCameraCutout = value.toBoolean()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()
                 DIR_COLUMN_CNT -> config.dirColumnCnt = value.toInt()

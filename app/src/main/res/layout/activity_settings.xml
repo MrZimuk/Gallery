@@ -809,6 +809,29 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_note_caption_width_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_width_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/note_caption_width_label" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_note_caption_width"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_note_caption_width_label"
+                    tools:text="36%" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_note_caption_opacity_holder"
                 style="@style/SettingsHolderTextViewStyle"
                 android:layout_width="match_parent"
@@ -889,6 +912,21 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/note_align_vertical_media_top" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_note_ignore_camera_cutout_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_note_ignore_camera_cutout"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/note_ignore_camera_cutout" />
 
             </RelativeLayout>
 

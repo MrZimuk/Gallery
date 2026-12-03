@@ -48,7 +48,11 @@ internal object MediaCaptionPositionHelper {
         vararg mediaViews: View,
         animate: Boolean = false
     ) {
-        captionView.setMediaOrientation(mediaWidth, mediaHeight)
+        captionView.updateLayoutBounds(
+            mediaWidth = mediaWidth,
+            mediaHeight = mediaHeight,
+            safeTopClearancePx = computeCaptionSafeTopClearancePx(viewerActivity, isFullscreen, viewportView)
+        )
         val targetTranslationY = -computePortraitShiftUpPx(
             viewerActivity = viewerActivity,
             isFullscreen = isFullscreen,
@@ -59,6 +63,7 @@ internal object MediaCaptionPositionHelper {
             viewportView = viewportView
         )
         val targetTranslationX = computeLandscapeShiftXPx(
+            isFullscreen = isFullscreen,
             mediaWidth = mediaWidth,
             mediaHeight = mediaHeight,
             isZoomedOut = isZoomedOut,
@@ -114,8 +119,9 @@ internal object MediaCaptionPositionHelper {
         return (topSpace - safeTopPx).coerceAtLeast(0f)
     }
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "LongParameterList")
     private fun computeLandscapeShiftXPx(
+        isFullscreen: Boolean,
         mediaWidth: Int,
         mediaHeight: Int,
         isZoomedOut: Boolean,
@@ -141,7 +147,11 @@ internal object MediaCaptionPositionHelper {
         if (sideSpace <= 0f) return 0f
 
         val panelOnRight = config.noteCaptionCorner == NOTE_CORNER_BOTTOM_RIGHT
-        val safeOppositePx = computeSafeHorizontalInsetPx(viewportView, checkLeft = panelOnRight)
+        val safeOppositePx = computeSafeHorizontalInsetPx(
+            viewportView = viewportView,
+            isFullscreen = isFullscreen,
+            checkLeft = panelOnRight
+        )
         val shift = (sideSpace - safeOppositePx).coerceAtLeast(0f)
         return if (panelOnRight) -shift else shift
     }
@@ -156,17 +166,69 @@ internal object MediaCaptionPositionHelper {
             if (appBarHeight > 0) return appBarHeight.toFloat()
         }
         val rootInsets = ViewCompat.getRootWindowInsets(viewportView) ?: return 0f
-        val showNotch = viewportView.context.config.showNotch
-        val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-        val topSystemInset = rootInsets.getInsetsIgnoringVisibility(insetTypes).top
-        return if (showNotch) topSystemInset.toFloat() else 0f
+        val cfg = viewportView.context.config
+        if (!cfg.showNotch) return 0f
+        val insetTypes = horizontalInsetTypes(cfg.noteIgnoreCameraCutout)
+        val topSystemInset = if (isFullscreen) {
+            rootInsets.getInsets(insetTypes).top
+        } else {
+            rootInsets.getInsetsIgnoringVisibility(insetTypes).top
+        }
+        return topSystemInset.toFloat()
     }
 
-    private fun computeSafeHorizontalInsetPx(viewportView: View, checkLeft: Boolean): Float {
+    private fun computeSafeHorizontalInsetPx(
+        viewportView: View,
+        isFullscreen: Boolean,
+        checkLeft: Boolean
+    ): Float {
         val rootInsets = ViewCompat.getRootWindowInsets(viewportView) ?: return 0f
-        if (!viewportView.context.config.showNotch) return 0f
-        val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-        val insets = rootInsets.getInsetsIgnoringVisibility(insetTypes)
+        val cfg = viewportView.context.config
+        if (!cfg.showNotch) return 0f
+        val insetTypes = horizontalInsetTypes(cfg.noteIgnoreCameraCutout)
+        val insets = if (isFullscreen) {
+            rootInsets.getInsets(insetTypes)
+        } else {
+            rootInsets.getInsetsIgnoringVisibility(insetTypes)
+        }
         return (if (checkLeft) insets.left else insets.right).toFloat()
+    }
+
+    private fun horizontalInsetTypes(ignoreCutout: Boolean): Int {
+        return if (ignoreCutout) {
+            WindowInsetsCompat.Type.systemBars()
+        } else {
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        }
+    }
+
+    private fun computeCaptionSafeTopClearancePx(
+        viewerActivity: BaseViewerActivity?,
+        isFullscreen: Boolean,
+        viewportView: View
+    ): Int {
+        val margin = viewportView.resources.getDimensionPixelSize(org.fossify.commons.R.dimen.medium_margin)
+        if (!isFullscreen) {
+            val appBarHeight = viewerActivity?.appBarLayout?.height ?: 0
+            val contentTopPad = viewerActivity?.contentHolder?.paddingTop ?: 0
+            if (appBarHeight > 0) {
+                return (appBarHeight - contentTopPad).coerceAtLeast(0) + margin
+            }
+            val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            val fallbackInset = ViewCompat.getRootWindowInsets(viewportView)
+                ?.getInsetsIgnoringVisibility(insetTypes)?.top ?: 0
+            val typedArray = viewportView.context.obtainStyledAttributes(intArrayOf(android.R.attr.actionBarSize))
+            val actionBarHeight = typedArray.getDimensionPixelSize(0, 0)
+            typedArray.recycle()
+            return (fallbackInset + actionBarHeight - contentTopPad).coerceAtLeast(0) + margin
+        }
+        val cfg = viewportView.context.config
+        val cutoutTop = if (cfg.showNotch && !cfg.noteIgnoreCameraCutout) {
+            ViewCompat.getRootWindowInsets(viewportView)
+                ?.getInsets(WindowInsetsCompat.Type.displayCutout())?.top ?: 0
+        } else {
+            0
+        }
+        return cutoutTop + margin
     }
 }

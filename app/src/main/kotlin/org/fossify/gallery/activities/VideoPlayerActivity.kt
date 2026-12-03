@@ -393,7 +393,7 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
     }
 
     private fun initMediaNote() {
-        applyProperHorizontalInsets(binding.mediaCaption)
+        applyProperHorizontalInsets(binding.mediaCaption, useNoteCutoutPreference = true)
         binding.mediaCaption.onDisplayStateChanged = { _, animate ->
             updateVideoVerticalAlignment(animate = animate)
         }

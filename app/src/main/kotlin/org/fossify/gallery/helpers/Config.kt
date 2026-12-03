@@ -187,6 +187,14 @@ class Config(context: Context) : BaseConfig(context) {
             percent.coerceIn(MIN_NOTE_CAPTION_OPACITY_PERCENT, MAX_NOTE_CAPTION_OPACITY_PERCENT)
         ).apply()
 
+    var noteCaptionLandscapeWidthPercent: Int
+        get() = prefs.getInt(NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT, DEFAULT_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT)
+            .coerceIn(MIN_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT, MAX_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT)
+        set(percent) = prefs.edit().putInt(
+            NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT,
+            percent.coerceIn(MIN_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT, MAX_NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT)
+        ).apply()
+
     var noteCaptionCorner: Int
         get() = prefs.getInt(NOTE_CAPTION_CORNER, NOTE_CORNER_BOTTOM_LEFT)
         set(corner) = prefs.edit().putInt(NOTE_CAPTION_CORNER, corner).apply()
@@ -194,6 +202,10 @@ class Config(context: Context) : BaseConfig(context) {
     var noteAlignVerticalMediaTop: Boolean
         get() = prefs.getBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, false)
         set(align) = prefs.edit().putBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, align).apply()
+
+    var noteIgnoreCameraCutout: Boolean
+        get() = prefs.getBoolean(NOTE_IGNORE_CAMERA_CUTOUT, false)
+        set(ignore) = prefs.edit().putBoolean(NOTE_IGNORE_CAMERA_CUTOUT, ignore).apply()
 
     var noteLandscapeMode: Int
         get() = prefs.getInt(NOTE_LANDSCAPE_MODE, NOTE_LANDSCAPE_SIDE_PANEL)
