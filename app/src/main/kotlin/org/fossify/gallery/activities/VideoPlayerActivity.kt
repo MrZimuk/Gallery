@@ -397,6 +397,14 @@ open class VideoPlayerActivity : BaseViewerActivity(), SeekBar.OnSeekBarChangeLi
         binding.mediaCaption.onDisplayStateChanged = { _, animate ->
             updateVideoVerticalAlignment(animate = animate)
         }
+        binding.mediaCaption.onHoldTouchEvent = { event ->
+            val wasActive = videoGestureHelper.isLongPressActive
+            videoGestureHelper.onTouchEvent(event)
+            if (wasActive) {
+                videoGestureHelper.updateLongPressHandled()
+            }
+            wasActive || videoGestureHelper.isLongPressActive
+        }
 
         val target = getNoteTargetPath()
         if (target.isEmpty() || !MediaNoteHelper.isSupported(this, target)) {

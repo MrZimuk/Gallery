@@ -159,6 +159,7 @@ class MediaCaptionView @JvmOverloads constructor(
         private set
 
     var onDisplayStateChanged: ((state: DisplayState, animate: Boolean) -> Unit)? = null
+    var onHoldTouchEvent: ((MotionEvent) -> Boolean)? = null
 
     private var currentText: String? = null
     private var isHorizontalMedia: Boolean = false
@@ -167,6 +168,8 @@ class MediaCaptionView @JvmOverloads constructor(
     private var defaultBottomMargin: Int = -1
     private var safeTopClearancePx: Int = 0
     private var observedParent: View? = null
+    private var isHoldGestureActive: Boolean = false
+    private var childrenTouchCancelled: Boolean = false
 
     init {
         beGone()
@@ -219,6 +222,37 @@ class MediaCaptionView @JvmOverloads constructor(
         applyPreferences()
     }
 
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val handler = onHoldTouchEvent
+        if (handler == null || state != DisplayState.EXPANDED) {
+            return super.dispatchTouchEvent(ev)
+        }
+        val action = ev.actionMasked
+        if (action == MotionEvent.ACTION_DOWN) {
+            isHoldGestureActive = false
+            childrenTouchCancelled = false
+        }
+        if (handler(ev)) {
+            isHoldGestureActive = true
+        }
+        if (isHoldGestureActive) {
+            if (!childrenTouchCancelled) {
+                val cancelEvent = MotionEvent.obtain(ev).apply {
+                    this.action = MotionEvent.ACTION_CANCEL
+                }
+                super.dispatchTouchEvent(cancelEvent)
+                cancelEvent.recycle()
+                childrenTouchCancelled = true
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                isHoldGestureActive = false
+                childrenTouchCancelled = false
+            }
+            return true
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
     fun setNote(note: String?, forceShow: Boolean = false) {
         val normalized = note?.trimEnd()?.takeIf { it.isNotBlank() }
         currentText = normalized
@@ -235,7 +269,7 @@ class MediaCaptionView @JvmOverloads constructor(
         if (forceShow || state == DisplayState.HIDDEN) {
             setState(DisplayState.EXPANDED, animate = false)
         } else {
-            applyState()
+            applyCaptionState(this, binding, state)
             onDisplayStateChanged?.invoke(state, false)
         }
     }
@@ -331,32 +365,36 @@ class MediaCaptionView @JvmOverloads constructor(
 
     private fun setState(newState: DisplayState, animate: Boolean) {
         state = newState
-        applyState()
+        applyCaptionState(this, binding, newState)
         applyPreferences()
         onDisplayStateChanged?.invoke(newState, animate)
     }
 
-    private fun applyState() {
-        when (state) {
-            DisplayState.HIDDEN -> beGone()
-            DisplayState.COLLAPSED -> {
-                beVisible()
-                binding.mediaCaptionMinimizedButton.beVisible()
-                binding.mediaCaptionExpandedCard.beGone()
-            }
-            DisplayState.EXPANDED -> {
-                beVisible()
-                binding.mediaCaptionMinimizedButton.beGone()
-                binding.mediaCaptionExpandedCard.beVisible()
-                if (binding.mediaCaptionScroll.scrollY != 0) {
-                    binding.mediaCaptionScroll.scrollTo(0, 0)
-                }
-            }
-        }
-    }
-
     companion object {
         private const val PERCENT_DIVISOR = 100f
+    }
+}
+
+private fun applyCaptionState(
+    view: MediaCaptionView,
+    binding: LayoutMediaCaptionBinding,
+    state: MediaCaptionView.DisplayState
+) {
+    when (state) {
+        MediaCaptionView.DisplayState.HIDDEN -> view.beGone()
+        MediaCaptionView.DisplayState.COLLAPSED -> {
+            view.beVisible()
+            binding.mediaCaptionMinimizedButton.beVisible()
+            binding.mediaCaptionExpandedCard.beGone()
+        }
+        MediaCaptionView.DisplayState.EXPANDED -> {
+            view.beVisible()
+            binding.mediaCaptionMinimizedButton.beGone()
+            binding.mediaCaptionExpandedCard.beVisible()
+            if (binding.mediaCaptionScroll.scrollY != 0) {
+                binding.mediaCaptionScroll.scrollTo(0, 0)
+            }
+        }
     }
 }
 

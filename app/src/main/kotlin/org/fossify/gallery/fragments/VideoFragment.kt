@@ -666,6 +666,11 @@ class VideoFragment : ViewPagerFragment(), TextureView.SurfaceTextureListener,
         binding.mediaCaption.onDisplayStateChanged = { _, animate ->
             updateVideoVerticalAlignment(animate = animate)
         }
+        binding.mediaCaption.onHoldTouchEvent = { event ->
+            val wasActive = mIsLongPressActive
+            handleTouchHoldEvent(event)
+            wasActive || mIsLongPressActive
+        }
 
         if (!MediaNoteHelper.isSupported(ctx, mMedium.path)) {
             binding.mediaCaption.setNote(null)
