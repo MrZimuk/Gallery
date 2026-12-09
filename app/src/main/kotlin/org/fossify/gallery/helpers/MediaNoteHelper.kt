@@ -30,10 +30,18 @@ object MediaNoteHelper {
 
     private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
     private val SUPPORTED_JXL_EXTENSIONS = setOf("jxl")
-    private val SUPPORTED_VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov", "3gp")
+    private val SUPPORTED_VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov", "3gp", "mkv", "webm")
     private val SUPPORTED_IMAGE_MIMES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
     private val SUPPORTED_JXL_MIMES = setOf("image/jxl")
-    private val SUPPORTED_VIDEO_MIMES = setOf("video/mp4", "video/quicktime", "video/3gpp", "video/x-m4v")
+    private val SUPPORTED_VIDEO_MIMES = setOf(
+        "video/mp4",
+        "video/quicktime",
+        "video/3gpp",
+        "video/x-m4v",
+        "video/x-matroska",
+        "video/matroska",
+        "video/webm"
+    )
 
     private val noteCache = object : LruCache<String, String>(CACHE_MAX_ENTRIES) {}
     private val noteCheckExecutor = Executors.newFixedThreadPool(2)
@@ -214,11 +222,7 @@ private object MediaNoteIo {
                 }
             }
             MediaNoteHelper.isSupportedVideo(context, pathOrUri) -> readBoxComment(context, pathOrUri) { target ->
-                if (target is File) {
-                    Mp4MetadataHelper.readComment(target)
-                } else {
-                    Mp4MetadataHelper.readComment(target as SeekableBoxChannel)
-                }
+                readVideoComment(target)
             }
             else -> null
         }
@@ -256,11 +260,7 @@ private object MediaNoteIo {
                 }
             }
             MediaNoteHelper.isSupportedVideo(context, pathOrUri) -> writeBoxComment(context, pathOrUri, targetFile) {
-                if (it is File) {
-                    Mp4MetadataHelper.writeComment(it, normalizedNote)
-                } else {
-                    Mp4MetadataHelper.writeComment(it as SeekableBoxChannel, normalizedNote)
-                }
+                writeVideoComment(it, normalizedNote)
             }
             else -> false
         }
@@ -348,5 +348,39 @@ private object MediaNoteIo {
             }
         }
         ShowAllCache.updateSize(path, newSize)
+    }
+}
+
+private fun readVideoComment(target: Any): String? {
+    return if (target is File) {
+        if (MkvMetadataHelper.isMatroska(target)) {
+            MkvMetadataHelper.readComment(target)
+        } else {
+            Mp4MetadataHelper.readComment(target)
+        }
+    } else {
+        val channel = target as SeekableBoxChannel
+        if (MkvMetadataHelper.isMatroska(channel)) {
+            MkvMetadataHelper.readComment(channel)
+        } else {
+            Mp4MetadataHelper.readComment(channel)
+        }
+    }
+}
+
+private fun writeVideoComment(target: Any, normalizedNote: String?): Boolean {
+    return if (target is File) {
+        if (MkvMetadataHelper.isMatroska(target)) {
+            MkvMetadataHelper.writeComment(target, normalizedNote)
+        } else {
+            Mp4MetadataHelper.writeComment(target, normalizedNote)
+        }
+    } else {
+        val channel = target as SeekableBoxChannel
+        if (MkvMetadataHelper.isMatroska(channel)) {
+            MkvMetadataHelper.writeComment(channel, normalizedNote)
+        } else {
+            Mp4MetadataHelper.writeComment(channel, normalizedNote)
+        }
     }
 }
