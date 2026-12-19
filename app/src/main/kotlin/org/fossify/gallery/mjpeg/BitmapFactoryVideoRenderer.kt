@@ -13,6 +13,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.CryptoConfig
 import androidx.media3.decoder.VideoDecoderOutputBuffer
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.video.DecoderVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
@@ -27,7 +28,6 @@ class BitmapFactoryVideoRenderer(
 ) : DecoderVideoRenderer(allowedJoiningTimeMs, eventHandler, eventListener, maxDroppedFramesToNotify) {
 
     companion object {
-        private const val DECODER_BUFFER_COUNT = 4
         private val SUPPORTED_MIME_TYPES = setOf(
             MimeTypes.VIDEO_MJPEG,
             "video/mpng",
@@ -41,21 +41,44 @@ class BitmapFactoryVideoRenderer(
     private var hasRenderedFirstFrame = false
 
     override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?): BitmapFactoryDecoder {
-        val newDecoder = BitmapFactoryDecoder(DECODER_BUFFER_COUNT)
+        val newDecoder = BitmapFactoryDecoder(format.width, format.height)
         decoder = newDecoder
         return newDecoder
     }
 
+    override fun canReuseDecoder(
+        decoderName: String,
+        oldFormat: Format,
+        newFormat: Format
+    ): DecoderReuseEvaluation {
+        val canReuse = SUPPORTED_MIME_TYPES.contains(oldFormat.sampleMimeType) &&
+            SUPPORTED_MIME_TYPES.contains(newFormat.sampleMimeType)
+        val result = if (canReuse) {
+            DecoderReuseEvaluation.REUSE_RESULT_YES_WITHOUT_RECONFIGURATION
+        } else {
+            DecoderReuseEvaluation.REUSE_RESULT_NO
+        }
+        val discardReasons = if (canReuse) 0 else DecoderReuseEvaluation.DISCARD_REASON_MIME_TYPE_CHANGED
+        return DecoderReuseEvaluation(decoderName, oldFormat, newFormat, result, discardReasons)
+    }
+
+    override fun releaseDecoder() {
+        super.releaseDecoder()
+        decoder = null
+    }
+
     override fun renderOutputBufferToSurface(outputBuffer: VideoDecoderOutputBuffer, surface: Surface) {
         hasRenderedFirstFrame = true
-        if (outputBuffer is BitmapDecoderOutputBuffer) {
-            val bitmap = outputBuffer.bitmap
-            if (bitmap != null) {
-                drawBitmapToSurface(bitmap, surface)
-                decoder?.recycle(bitmap)
+        try {
+            if (outputBuffer is BitmapDecoderOutputBuffer) {
+                val bitmap = outputBuffer.bitmap
+                if (bitmap != null) {
+                    drawBitmapToSurface(bitmap, surface)
+                }
             }
+        } finally {
+            outputBuffer.release()
         }
-        outputBuffer.release()
     }
 
     override fun isReady(): Boolean {
