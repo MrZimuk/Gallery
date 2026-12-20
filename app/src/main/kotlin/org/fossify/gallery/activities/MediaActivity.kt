@@ -87,6 +87,7 @@ import org.fossify.gallery.extensions.openPath
 import org.fossify.gallery.extensions.openRecycleBin
 import org.fossify.gallery.extensions.restoreRecycleBinPaths
 import org.fossify.gallery.extensions.showRecycleBinEmptyingDialog
+import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.extensions.showRestoreConfirmationDialog
 import org.fossify.gallery.extensions.tryDeleteFileDirItem
 import org.fossify.gallery.extensions.updateWidgets
@@ -1119,7 +1120,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     private fun gotMedia(media: ArrayList<ThumbnailItem>, isFromCache: Boolean) {
-        Log.e("GALLERY_BENCH", "gotMedia: ${media.size} items, isFromCache=$isFromCache")
+        if (BuildConfig.DEBUG) {
+            Log.e("GALLERY_BENCH", "gotMedia: ${media.size} items, isFromCache=$isFromCache")
+        }
         mIsGettingMedia = false
         checkLastMediaChanged()
         mMedia = media

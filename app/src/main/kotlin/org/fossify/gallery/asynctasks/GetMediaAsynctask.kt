@@ -7,6 +7,7 @@ import org.fossify.commons.helpers.FAVORITES
 import org.fossify.commons.helpers.SORT_BY_DATE_MODIFIED
 import org.fossify.commons.helpers.SORT_BY_DATE_TAKEN
 import org.fossify.commons.helpers.SORT_BY_SIZE
+import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.getFavoritePaths
 import org.fossify.gallery.helpers.*
@@ -61,7 +62,12 @@ class GetMediaAsynctask(
         }
 
         val res = mediaFetcher.groupMedia(media, pathToUse)
-        Log.e("GALLERY_BENCH", "GetMediaAsynctask showAll=$showAll took ${System.currentTimeMillis() - startTime}ms")
+        if (BuildConfig.DEBUG) {
+            Log.e(
+                "GALLERY_BENCH",
+                "GetMediaAsynctask showAll=$showAll took ${System.currentTimeMillis() - startTime}ms"
+            )
+        }
         return res
     }
 

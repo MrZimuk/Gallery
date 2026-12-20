@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import org.fossify.commons.extensions.getLatestMediaByDateId
 import org.fossify.commons.extensions.getLatestMediaId
+import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.extensions.getMediaRootsLastModifiedHash
 import org.fossify.gallery.extensions.getMediaStoreGeneration
 import org.fossify.gallery.extensions.mediaDB
@@ -56,7 +57,9 @@ object ShowAllCache {
         mediaCount = count
         latestFsHash = fsHash
         latestGeneration = generation
-        Log.e("GALLERY_BENCH", "ShowAllCache: cached ${items.size} items (count=$count, mediaId=$mediaId)")
+        if (BuildConfig.DEBUG) {
+            Log.e("GALLERY_BENCH", "ShowAllCache: cached ${items.size} items (count=$count, mediaId=$mediaId)")
+        }
     }
 
     @Suppress("TooGenericExceptionCaught")
@@ -74,7 +77,7 @@ object ShowAllCache {
                 currentCount != mediaCount ||
                 (latestFsHash != 0L && currentFsHash != latestFsHash) ||
                 (latestGeneration != 0L && currentGeneration != latestGeneration)
-            if (changed) {
+            if (changed && BuildConfig.DEBUG) {
                 Log.e(
                     "GALLERY_BENCH",
                     "ShowAllCache: delta detected! syncCount=$syncCount, mediaId: $latestMediaId->$currentMediaId, " +
@@ -83,7 +86,9 @@ object ShowAllCache {
             }
             onResult(changed)
         } catch (e: Exception) {
-            Log.e("GALLERY_BENCH", "ShowAllCache checkDelta error: $e")
+            if (BuildConfig.DEBUG) {
+                Log.e("GALLERY_BENCH", "ShowAllCache checkDelta error: $e")
+            }
             onResult(false)
         }
     }
@@ -111,7 +116,9 @@ object ShowAllCache {
     }
 
     fun clear() {
-        Log.e("GALLERY_BENCH", "ShowAllCache: cleared cache")
+        if (BuildConfig.DEBUG) {
+            Log.e("GALLERY_BENCH", "ShowAllCache: cleared cache")
+        }
         cachedMedia = null
         cachedFilterMedia = 0
         cachedSorting = 0

@@ -82,6 +82,7 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isRPlus
 import org.fossify.commons.helpers.sumByLong
 import org.fossify.commons.views.MySquareImageView
+import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.R
 import org.fossify.gallery.asynctasks.GetMediaAsynctask
 import org.fossify.gallery.databases.GalleryDatabase
@@ -964,10 +965,12 @@ private fun Context.getCachedShowAllMedia(
         val cached = ShowAllCache.getItems()
         if (cached != null && cached.isNotEmpty()) {
             val tCacheHit = System.currentTimeMillis()
-            Log.e(
-                "GALLERY_BENCH",
-                "getCachedMedia ShowAll: Cache HIT! ${cached.size} items in ${tCacheHit - startTotal}ms"
-            )
+            if (BuildConfig.DEBUG) {
+                Log.e(
+                    "GALLERY_BENCH",
+                    "getCachedMedia ShowAll: Cache HIT! ${cached.size} items in ${tCacheHit - startTotal}ms"
+                )
+            }
             callback(cached)
             return
         }
@@ -983,22 +986,26 @@ private fun Context.getCachedShowAllMedia(
     val tDb = System.currentTimeMillis()
     val media = filterShowAllMedia(allMedia, targetFilter, config.shouldShowHidden, allowedFolders)
     val tFilter = System.currentTimeMillis()
-    Log.e(
-        "GALLERY_BENCH",
-        "getCachedMedia ShowAll: folders=${t0 - startTotal}ms, db=${tDb - t0}ms (${allMedia.size}), " +
-            "filter=${tFilter - tDb}ms (${media.size})"
-    )
+    if (BuildConfig.DEBUG) {
+        Log.e(
+            "GALLERY_BENCH",
+            "getCachedMedia ShowAll: folders=${t0 - startTotal}ms, db=${tDb - t0}ms (${allMedia.size}), " +
+                "filter=${tFilter - tDb}ms (${media.size})"
+        )
+    }
 
     val tSortStart = System.currentTimeMillis()
     mediaFetcher.sortMedia(media, sorting)
     val tGroupStart = System.currentTimeMillis()
     val grouped = mediaFetcher.groupMedia(media, SHOW_ALL)
     val tGroupEnd = System.currentTimeMillis()
-    Log.e(
-        "GALLERY_BENCH",
-        "getCachedMedia sort=${tGroupStart - tSortStart}ms, group=${tGroupEnd - tGroupStart}ms, " +
-            "total=${tGroupEnd - startTotal}ms"
-    )
+    if (BuildConfig.DEBUG) {
+        Log.e(
+            "GALLERY_BENCH",
+            "getCachedMedia sort=${tGroupStart - tSortStart}ms, group=${tGroupEnd - tGroupStart}ms, " +
+                "total=${tGroupEnd - startTotal}ms"
+        )
+    }
 
     ShowAllCache.setCache(
         items = grouped,
@@ -1087,11 +1094,13 @@ fun Context.getCachedMedia(
         val tGroupStart = System.currentTimeMillis()
         val grouped = mediaFetcher.groupMedia(media, path)
         val tGroupEnd = System.currentTimeMillis()
-        Log.e(
-            "GALLERY_BENCH",
-            "getCachedMedia sort=${tGroupStart - tSortStart}ms, group=${tGroupEnd - tGroupStart}ms, " +
-                "total=${tGroupEnd - startTotal}ms"
-        )
+        if (BuildConfig.DEBUG) {
+            Log.e(
+                "GALLERY_BENCH",
+                "getCachedMedia sort=${tGroupStart - tSortStart}ms, group=${tGroupEnd - tGroupStart}ms, " +
+                    "total=${tGroupEnd - startTotal}ms"
+            )
+        }
 
         callback(grouped.clone() as ArrayList<ThumbnailItem>)
         val OTGPath = config.OTGPath
@@ -1663,17 +1672,23 @@ fun Context.syncDeltaMedia(): Int {
                 config.lastScanMaxMediaId = maxId
             }
             totalAdded += newMediaStoreMedia.size
-            Log.e("GALLERY_BENCH", "syncDeltaMedia: inserted ${newMediaStoreMedia.size} from MediaStore")
+            if (BuildConfig.DEBUG) {
+                Log.e("GALLERY_BENCH", "syncDeltaMedia: inserted ${newMediaStoreMedia.size} from MediaStore")
+            }
         }
 
         val fsMedia = fetcher.syncActiveFilesystemFolders()
         if (fsMedia.isNotEmpty()) {
             mediaDB.insertAll(fsMedia)
             totalAdded += fsMedia.size
-            Log.e("GALLERY_BENCH", "syncDeltaMedia: inserted ${fsMedia.size} from filesystem")
+            if (BuildConfig.DEBUG) {
+                Log.e("GALLERY_BENCH", "syncDeltaMedia: inserted ${fsMedia.size} from filesystem")
+            }
         }
     } catch (e: Exception) {
-        Log.e("GALLERY_BENCH", "syncDeltaMedia error: $e")
+        if (BuildConfig.DEBUG) {
+            Log.e("GALLERY_BENCH", "syncDeltaMedia error: $e")
+        }
     }
     return totalAdded
 }
