@@ -81,6 +81,10 @@ object Mp4Recoverer {
         }
         val bytes = buffer.array()
         val total = buffer.position()
+        return hasMalformedCttsHeader(bytes, total)
+    }
+
+    internal fun hasMalformedCttsHeader(bytes: ByteArray, total: Int): Boolean {
         if (total < 16) return false
 
         // Check if file is MP4/ISOBMFF ('ftyp' at offset 4)
