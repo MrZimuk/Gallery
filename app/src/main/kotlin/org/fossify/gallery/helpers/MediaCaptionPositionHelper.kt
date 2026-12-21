@@ -3,10 +3,12 @@ package org.fossify.gallery.helpers
 import android.content.res.Configuration
 import android.graphics.Point
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.alexvasilkov.gestures.GestureFrameLayout
+import org.fossify.gallery.R
 import org.fossify.gallery.activities.BaseViewerActivity
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.views.MediaCaptionView
@@ -52,9 +54,10 @@ internal object MediaCaptionPositionHelper {
         captionView.updateLayoutBounds(
             mediaWidth = mediaWidth,
             mediaHeight = mediaHeight,
-            safeTopClearancePx = computeCaptionSafeTopClearancePx(viewerActivity, isFullscreen, viewportView)
+            safeTopClearancePx = computeCaptionSafeTopClearancePx(viewerActivity, isFullscreen, viewportView),
+            isFullscreen = isFullscreen
         )
-        val targetTranslationY = -computePortraitShiftUpPx(
+        val targetTranslationY = computePortraitTranslationYPx(
             viewerActivity = viewerActivity,
             isFullscreen = isFullscreen,
             mediaWidth = mediaWidth,
@@ -89,7 +92,7 @@ internal object MediaCaptionPositionHelper {
     }
 
     @Suppress("ReturnCount", "LongParameterList")
-    private fun computePortraitShiftUpPx(
+    private fun computePortraitTranslationYPx(
         viewerActivity: BaseViewerActivity?,
         isFullscreen: Boolean,
         mediaWidth: Int,
@@ -99,11 +102,14 @@ internal object MediaCaptionPositionHelper {
         viewportView: View
     ): Float {
         val context = viewportView.context
-        if (!context.config.noteAlignVerticalMediaTop) return 0f
+        val portraitMode = context.config.notePortraitMode
+        val shiftUp = portraitMode == NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA
+        val shiftDown = portraitMode == NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA
+        if (!shiftUp && !shiftDown) return 0f
         if (context.resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return 0f
         if (captionView.state != MediaCaptionView.DisplayState.EXPANDED) return 0f
-        if (mediaWidth <= 1 || mediaHeight < mediaWidth) return 0f
-        if (!isZoomedOut) return 0f
+        if (mediaWidth <= 1 || mediaHeight <= 1 || !isZoomedOut) return 0f
+        if (shiftUp && mediaHeight < mediaWidth) return 0f
 
         val viewportWidth = viewportView.width
         val viewportHeight = viewportView.height
@@ -113,11 +119,16 @@ internal object MediaCaptionPositionHelper {
             viewportHeight.toFloat(),
             viewportWidth.toFloat() * (mediaHeight.toFloat() / mediaWidth.toFloat())
         )
-        val topSpace = (viewportHeight - displayedHeight) / 2f
-        if (topSpace <= 0f) return 0f
+        val verticalSpace = (viewportHeight - displayedHeight) / 2f
+        if (verticalSpace <= 0f) return 0f
 
-        val safeTopPx = computeSafeTopPx(viewerActivity, isFullscreen, viewportView)
-        return (topSpace - safeTopPx).coerceAtLeast(0f)
+        return if (shiftUp) {
+            val safeTopPx = computeSafeTopPx(viewerActivity, isFullscreen, viewportView)
+            -(verticalSpace - safeTopPx).coerceAtLeast(0f)
+        } else {
+            val safeBottomPx = computeSafeBottomPx(viewerActivity, isFullscreen, captionView, viewportView)
+            (verticalSpace - safeBottomPx).coerceAtLeast(0f)
+        }
     }
 
     @Suppress("ReturnCount", "LongParameterList")
@@ -176,6 +187,29 @@ internal object MediaCaptionPositionHelper {
             rootInsets.getInsetsIgnoringVisibility(insetTypes).top
         }
         return topSystemInset.toFloat()
+    }
+
+    private fun computeSafeBottomPx(
+        viewerActivity: BaseViewerActivity?,
+        isFullscreen: Boolean,
+        captionView: MediaCaptionView,
+        viewportView: View
+    ): Float {
+        val rootInsets = ViewCompat.getRootWindowInsets(viewportView)
+        val insetTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        if (isFullscreen) {
+            val cfg = viewportView.context.config
+            return if (rootInsets != null && cfg.showNotch && !cfg.noteIgnoreCameraCutout) {
+                rootInsets.getInsets(insetTypes).bottom.toFloat()
+            } else {
+                0f
+            }
+        }
+        val anchorClearance = computeBottomAnchorClearancePx(captionView)
+        val contentBottomPad = viewerActivity?.contentHolder?.paddingBottom ?: 0
+        val systemBottom = rootInsets?.getInsetsIgnoringVisibility(insetTypes)?.bottom ?: 0
+        val safeInsetBottom = (systemBottom - contentBottomPad).coerceAtLeast(0)
+        return maxOf(anchorClearance, safeInsetBottom).toFloat()
     }
 
     private fun computeSafeHorizontalInsetPx(
@@ -241,4 +275,32 @@ internal object MediaCaptionPositionHelper {
         }
         return cutoutTop + margin
     }
+}
+
+private fun computeBottomAnchorClearancePx(captionView: MediaCaptionView): Int {
+    val anchorId = captionView.defaultBottomAnchorId
+    val parentGroup = captionView.parent as? ViewGroup
+    val bottomAnchor = if (parentGroup != null && anchorId > 0) parentGroup.findViewById<View>(anchorId) else null
+    if (parentGroup == null || bottomAnchor == null) return 0
+    if (anchorId == R.id.bottom_actions_dummy && !captionView.context.config.bottomActions) return 0
+
+    val measuredClearance = if (bottomAnchor.visibility == View.VISIBLE && bottomAnchor.top > 0) {
+        (parentGroup.height - bottomAnchor.top).coerceAtLeast(0)
+    } else {
+        0
+    }
+    if (measuredClearance > 0) return measuredClearance
+
+    val fallbackHeight = viewExpectedHeight(bottomAnchor)
+    val extraDummyHeight = if (anchorId == R.id.bottom_video_time_holder && captionView.context.config.bottomActions) {
+        parentGroup.findViewById<View>(R.id.bottom_actions_dummy)?.let(::viewExpectedHeight) ?: 0
+    } else {
+        0
+    }
+    return fallbackHeight + extraDummyHeight
+}
+
+private fun viewExpectedHeight(view: View): Int {
+    val lpHeight = view.layoutParams?.height?.takeIf { it > 0 } ?: 0
+    return maxOf(view.height, lpHeight)
 }

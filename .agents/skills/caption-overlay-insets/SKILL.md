@@ -21,7 +21,7 @@ description: >-
 
 1. **States & preferences**
    - `MediaCaptionView.DisplayState` has three states: `HIDDEN`, `EXPANDED`, `COLLAPSED`.
-   - Read current keys, enum values, ranges, and defaults directly from `Constants.kt` and `Config.kt` (vertical/horizontal height percents fall back to legacy `NOTE_CAPTION_HEIGHT_PERCENT`; landscape modes distinguish side panel, bottom bar, and side panel shifting media).
+   - Read current keys, enum values, ranges, and defaults directly from `Constants.kt` and `Config.kt` (vertical/horizontal height percents fall back to legacy `NOTE_CAPTION_HEIGHT_PERCENT`; portrait modes distinguish bottom bar, bottom bar shifting vertical/square media to top, top bar, and top bar shifting media to bottom—falling back to legacy `NOTE_ALIGN_VERTICAL_MEDIA_TOP`; landscape modes distinguish side panel, bottom bar, and side panel shifting media).
    - For any new note percentage setting, follow the existing pattern across `Constants.kt`, `Config.kt`, `activity_settings.xml`, `values/strings.xml`, and `SettingsActivity.kt` reusing `setupNotePercentSetting` and `NoteCaptionHeightDialog`.
 
 2. **Swipe vs scroll touch disambiguation (`CaptionScrollView`)**
@@ -38,16 +38,16 @@ description: >-
    - Keep `BaseViewerActivity`, `MediaCaptionPositionHelper.computeCutoutFreeNavInsets`, and `MediaCaptionView` aligned whenever changing notch, cutout, fullscreen, or top-alignment behavior.
 
 5. **Prevent jumping on open**
-   - Portrait vertical top shift and landscape side shift apply only when `state == EXPANDED` and the media is zoomed out (`zoom <= MediaCaptionPositionHelper.ZOOM_TOLERANCE`).
+   - Portrait vertical media shift (up to top or down to bottom) and landscape side shift apply only when `state == EXPANDED` and the media is zoomed out (`zoom <= MediaCaptionPositionHelper.ZOOM_TOLERANCE`).
    - In `PhotoFragment.addZoomableView()`, copy **both** `translationX` and `translationY` from `binding.gesturesView` to `binding.subsamplingView`, gate `subsamplingView` alignment on `sWidth > 0 && sHeight > 0`, and use `animate = false` for initial programmatic loads so media never flashes to center before snapping back.
-   - Always call `updateLayoutBounds` before positioning so orientation and safe top clearance are current.
+   - Always call `updateLayoutBounds` before positioning so orientation, fullscreen state, and safe top clearance are current.
 
 ## Verification
 - Run:
   - `.\gradlew.bat :app:detekt`
   - `.\gradlew.bat :app:lintFossDebug` (layouts/resources/touch accessibility—note `ClickableViewAccessibility` is fatal)
   - `.\gradlew.bat :app:assembleFossDebug`
-- Manually list device checks not covered by JVM builds: portrait/landscape transitions, notch/cutout phones (with `showNotch` and `noteIgnoreCameraCutout` toggled), top-aligned landscape box, initial open with no position jump, `ViewPager` horizontal swipe over long notes, and hold gesture on expanded captions during video playback.
+- Manually list device checks not covered by JVM builds: portrait/landscape transitions, notch/cutout phones (with `showNotch` and `noteIgnoreCameraCutout` toggled), top-aligned portrait and landscape boxes (including portrait bottom-media shift in fullscreen and with bottom bar/seekbar visible), initial open with no position jump, `ViewPager` horizontal swipe over long notes, and hold gesture on expanded captions during video playback.
 
 ## Maintenance
 - If you add a caption setting, state, or inset rule, update this skill in the same task (without duplicating exact constant values that live in `Constants.kt`).

@@ -203,6 +203,21 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, false)
         set(align) = prefs.edit().putBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, align).apply()
 
+    var notePortraitMode: Int
+        get() = if (prefs.contains(NOTE_PORTRAIT_MODE)) {
+            prefs.getInt(NOTE_PORTRAIT_MODE, NOTE_PORTRAIT_BOTTOM_BAR)
+        } else if (noteAlignVerticalMediaTop) {
+            NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA
+        } else {
+            NOTE_PORTRAIT_BOTTOM_BAR
+        }
+        set(mode) {
+            prefs.edit()
+                .putInt(NOTE_PORTRAIT_MODE, mode)
+                .putBoolean(NOTE_ALIGN_VERTICAL_MEDIA_TOP, mode == NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA)
+                .apply()
+        }
+
     var noteIgnoreCameraCutout: Boolean
         get() = prefs.getBoolean(NOTE_IGNORE_CAMERA_CUTOUT, false)
         set(ignore) = prefs.edit().putBoolean(NOTE_IGNORE_CAMERA_CUTOUT, ignore).apply()

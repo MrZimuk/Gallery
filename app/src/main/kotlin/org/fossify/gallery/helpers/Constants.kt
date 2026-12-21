@@ -38,6 +38,7 @@ const val NOTE_CAPTION_OPACITY_PERCENT = "note_caption_opacity_percent"
 const val NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT = "note_caption_landscape_width_percent"
 const val NOTE_CAPTION_CORNER = "note_caption_corner"
 const val NOTE_ALIGN_VERTICAL_MEDIA_TOP = "note_align_vertical_media_top"
+const val NOTE_PORTRAIT_MODE = "note_portrait_mode"
 const val NOTE_IGNORE_CAMERA_CUTOUT = "note_ignore_camera_cutout"
 const val NOTE_LANDSCAPE_MODE = "note_landscape_mode"
 const val NOTE_CAPTION_LANDSCAPE_TOP = "note_caption_landscape_top"
@@ -56,6 +57,11 @@ const val MAX_NOTE_CAPTION_OPACITY_PERCENT = 100
 
 const val NOTE_CORNER_BOTTOM_LEFT = 0
 const val NOTE_CORNER_BOTTOM_RIGHT = 1
+
+const val NOTE_PORTRAIT_BOTTOM_BAR = 0
+const val NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA = 1
+const val NOTE_PORTRAIT_TOP_BAR = 2
+const val NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA = 3
 
 const val NOTE_LANDSCAPE_SIDE_PANEL = 0
 const val NOTE_LANDSCAPE_BOTTOM_BAR = 1

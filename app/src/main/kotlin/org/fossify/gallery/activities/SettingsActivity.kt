@@ -103,9 +103,9 @@ class SettingsActivity : SimpleActivity() {
         setupNoteCaptionWidth()
         setupNoteCaptionOpacity()
         setupNoteCaptionCorner()
+        setupNotePortraitMode()
         setupNoteLandscapeMode()
         setupNoteCaptionLandscapeTop()
-        setupNoteAlignVerticalMediaTop()
         setupNoteIgnoreCameraCutout()
         setupSkipDeleteConfirmation()
         setupManageBottomActions()
@@ -771,13 +771,31 @@ class SettingsActivity : SimpleActivity() {
         }
     }
 
-    private fun setupNoteAlignVerticalMediaTop() {
-        binding.settingsNoteAlignVerticalMediaTop.isChecked = config.noteAlignVerticalMediaTop
-        binding.settingsNoteAlignVerticalMediaTopHolder.setOnClickListener {
-            binding.settingsNoteAlignVerticalMediaTop.toggle()
-            config.noteAlignVerticalMediaTop = binding.settingsNoteAlignVerticalMediaTop.isChecked
+    private fun setupNotePortraitMode() {
+        binding.settingsNotePortraitMode.text = getNotePortraitModeText()
+        binding.settingsNotePortraitModeHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(NOTE_PORTRAIT_BOTTOM_BAR, getString(R.string.note_portrait_bottom_bar)),
+                RadioItem(NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA, getString(R.string.note_portrait_bottom_bar_shift)),
+                RadioItem(NOTE_PORTRAIT_TOP_BAR, getString(R.string.note_portrait_top_bar)),
+                RadioItem(NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA, getString(R.string.note_portrait_top_bar_shift))
+            )
+
+            RadioGroupDialog(this@SettingsActivity, items, config.notePortraitMode) {
+                config.notePortraitMode = it as Int
+                binding.settingsNotePortraitMode.text = getNotePortraitModeText()
+            }
         }
     }
+
+    private fun getNotePortraitModeText() = getString(
+        when (config.notePortraitMode) {
+            NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA -> R.string.note_portrait_bottom_bar_shift
+            NOTE_PORTRAIT_TOP_BAR -> R.string.note_portrait_top_bar
+            NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA -> R.string.note_portrait_top_bar_shift
+            else -> R.string.note_portrait_bottom_bar
+        }
+    )
 
     private fun setupNoteIgnoreCameraCutout() {
         binding.settingsNoteIgnoreCameraCutoutHolder.beVisibleIf(isPiePlus())
@@ -1097,9 +1115,9 @@ class SettingsActivity : SimpleActivity() {
                 put(NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT, config.noteCaptionLandscapeWidthPercent)
                 put(NOTE_CAPTION_OPACITY_PERCENT, config.noteCaptionOpacityPercent)
                 put(NOTE_CAPTION_CORNER, config.noteCaptionCorner)
+                put(NOTE_PORTRAIT_MODE, config.notePortraitMode)
                 put(NOTE_LANDSCAPE_MODE, config.noteLandscapeMode)
                 put(NOTE_CAPTION_LANDSCAPE_TOP, config.noteCaptionLandscapeTop)
-                put(NOTE_ALIGN_VERTICAL_MEDIA_TOP, config.noteAlignVerticalMediaTop)
                 put(NOTE_IGNORE_CAMERA_CUTOUT, config.noteIgnoreCameraCutout)
                 put(DISPLAY_FILE_NAMES, config.displayFileNames)
                 put(FILTER_MEDIA, config.filterMedia)
@@ -1258,9 +1276,14 @@ class SettingsActivity : SimpleActivity() {
                 NOTE_CAPTION_LANDSCAPE_WIDTH_PERCENT -> config.noteCaptionLandscapeWidthPercent = value.toInt()
                 NOTE_CAPTION_OPACITY_PERCENT -> config.noteCaptionOpacityPercent = value.toInt()
                 NOTE_CAPTION_CORNER -> config.noteCaptionCorner = value.toInt()
+                NOTE_PORTRAIT_MODE -> config.notePortraitMode = value.toInt()
                 NOTE_LANDSCAPE_MODE -> config.noteLandscapeMode = value.toInt()
                 NOTE_CAPTION_LANDSCAPE_TOP -> config.noteCaptionLandscapeTop = value.toBoolean()
-                NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.noteAlignVerticalMediaTop = value.toBoolean()
+                NOTE_ALIGN_VERTICAL_MEDIA_TOP -> config.notePortraitMode = if (value.toBoolean()) {
+                    NOTE_PORTRAIT_BOTTOM_BAR_SHIFT_MEDIA
+                } else {
+                    NOTE_PORTRAIT_BOTTOM_BAR
+                }
                 NOTE_IGNORE_CAMERA_CUTOUT -> config.noteIgnoreCameraCutout = value.toBoolean()
                 DISPLAY_FILE_NAMES -> config.displayFileNames = value.toBoolean()
                 FILTER_MEDIA -> config.filterMedia = value.toInt()

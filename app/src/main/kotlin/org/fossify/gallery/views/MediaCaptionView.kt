@@ -24,6 +24,8 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
 import org.fossify.gallery.helpers.NOTE_LANDSCAPE_BOTTOM_BAR
+import org.fossify.gallery.helpers.NOTE_PORTRAIT_TOP_BAR
+import org.fossify.gallery.helpers.NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -163,8 +165,10 @@ class MediaCaptionView @JvmOverloads constructor(
 
     private var currentText: String? = null
     private var isHorizontalMedia: Boolean = false
+    private var isFullscreen: Boolean = false
     private var lastIgnoreCameraCutout: Boolean? = null
-    private var defaultBottomAnchorId: Int = View.NO_ID
+    internal var defaultBottomAnchorId: Int = View.NO_ID
+        private set
     private var defaultBottomMargin: Int = -1
     private var safeTopClearancePx: Int = 0
     private var observedParent: View? = null
@@ -278,9 +282,16 @@ class MediaCaptionView @JvmOverloads constructor(
 
     fun currentNote(): String? = currentText
 
-    fun updateLayoutBounds(mediaWidth: Int, mediaHeight: Int, safeTopClearancePx: Int) {
+    fun updateLayoutBounds(
+        mediaWidth: Int,
+        mediaHeight: Int,
+        safeTopClearancePx: Int,
+        isFullscreen: Boolean = false
+    ) {
         val clearanceChanged = this.safeTopClearancePx != safeTopClearancePx
+        val fullscreenChanged = this.isFullscreen != isFullscreen
         this.safeTopClearancePx = safeTopClearancePx
+        this.isFullscreen = isFullscreen
         var orientationChanged = false
         if (mediaWidth > 0 && mediaHeight > 0) {
             val horizontal = mediaWidth > mediaHeight
@@ -289,7 +300,7 @@ class MediaCaptionView @JvmOverloads constructor(
                 orientationChanged = true
             }
         }
-        if (clearanceChanged || orientationChanged) {
+        if (clearanceChanged || orientationChanged || fullscreenChanged) {
             applyPreferences()
         }
     }
@@ -340,7 +351,13 @@ class MediaCaptionView @JvmOverloads constructor(
         } else {
             LayoutParams.MATCH_PARENT
         }
-        val alignTop = isLandscape && cfg.noteCaptionLandscapeTop && state == DisplayState.EXPANDED
+        val preferTop = if (isLandscape) {
+            cfg.noteCaptionLandscapeTop
+        } else {
+            cfg.notePortraitMode == NOTE_PORTRAIT_TOP_BAR ||
+                cfg.notePortraitMode == NOTE_PORTRAIT_TOP_BAR_SHIFT_MEDIA
+        }
+        val alignTop = preferTop && state == DisplayState.EXPANDED
         val verticalGravity = if (alignTop) Gravity.TOP else Gravity.BOTTOM
         val targetCardGravity = if (useSidePanel) {
             verticalGravity or cornerGravity
@@ -357,6 +374,7 @@ class MediaCaptionView @JvmOverloads constructor(
             view = this,
             binding = binding,
             alignTop = alignTop,
+            isFullscreen = isFullscreen,
             safeTopClearancePx = safeTopClearancePx,
             defaultBottomAnchorId = defaultBottomAnchorId,
             defaultBottomMargin = defaultBottomMargin.coerceAtLeast(0)
@@ -429,12 +447,12 @@ private fun updateCaptionContainerPlacement(
     view: MediaCaptionView,
     binding: LayoutMediaCaptionBinding,
     alignTop: Boolean,
+    isFullscreen: Boolean,
     safeTopClearancePx: Int,
     defaultBottomAnchorId: Int,
     defaultBottomMargin: Int
 ) {
     val lp = view.layoutParams as? RelativeLayout.LayoutParams ?: return
-    val parentGroup = view.parent as? ViewGroup
     var lpChanged = false
 
     if (alignTop) {
@@ -451,6 +469,7 @@ private fun updateCaptionContainerPlacement(
         val maxContentHeight = computeTopAlignedMaxContentHeight(
             view = view,
             binding = binding,
+            isFullscreen = isFullscreen,
             safeTopClearancePx = safeTopClearancePx,
             defaultBottomAnchorId = defaultBottomAnchorId,
             defaultBottomMargin = defaultBottomMargin
@@ -480,9 +499,11 @@ private fun updateCaptionContainerPlacement(
     }
 }
 
+@Suppress("LongParameterList")
 private fun computeTopAlignedMaxContentHeight(
     view: MediaCaptionView,
     binding: LayoutMediaCaptionBinding,
+    isFullscreen: Boolean,
     safeTopClearancePx: Int,
     defaultBottomAnchorId: Int,
     defaultBottomMargin: Int
@@ -493,11 +514,12 @@ private fun computeTopAlignedMaxContentHeight(
     } else {
         null
     }
-    val bottomLimit = if (bottomAnchor != null && bottomAnchor.visibility == View.VISIBLE && bottomAnchor.top > 0) {
-        bottomAnchor.top
+    val visibleAnchorTop = if (!isFullscreen) {
+        bottomAnchor?.takeIf { it.visibility == View.VISIBLE && it.top > 0 }?.top
     } else {
-        parentGroup.height
+        null
     }
+    val bottomLimit = visibleAnchorTop ?: parentGroup.height
     if (bottomLimit <= 0) return -1
     val cardPad = binding.mediaCaptionExpandedCard.paddingTop + binding.mediaCaptionExpandedCard.paddingBottom
     return (bottomLimit - defaultBottomMargin - safeTopClearancePx - cardPad).coerceAtLeast(0)

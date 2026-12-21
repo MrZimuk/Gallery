@@ -298,7 +298,11 @@
     <string name="note_caption_corner_label">Minimized note button position</string>
     <string name="note_corner_bottom_left">Bottom-left</string>
     <string name="note_corner_bottom_right">Bottom-right</string>
-    <string name="note_align_vertical_media_top">Align vertical/square media to top when note is open</string>
+    <string name="note_portrait_mode_label">Note layout in portrait</string>
+    <string name="note_portrait_bottom_bar">Bottom bar</string>
+    <string name="note_portrait_bottom_bar_shift">Bottom bar (move vertical/square media to top)</string>
+    <string name="note_portrait_top_bar">Top bar</string>
+    <string name="note_portrait_top_bar_shift">Top bar (move media to bottom)</string>
     <string name="note_ignore_camera_cutout">Ignore front camera cutout for notes</string>
     <string name="note_landscape_mode_label">Note layout in landscape</string>
     <string name="note_landscape_side_panel">Side panel</string>
