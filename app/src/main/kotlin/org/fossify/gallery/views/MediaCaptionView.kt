@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -177,6 +178,9 @@ class MediaCaptionView @JvmOverloads constructor(
 
     init {
         beGone()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            binding.mediaCaptionExpandedText.isFallbackLineSpacing = false
+        }
         applyPreferences()
 
         binding.mediaCaptionMinimizedButton.setOnClickListener {

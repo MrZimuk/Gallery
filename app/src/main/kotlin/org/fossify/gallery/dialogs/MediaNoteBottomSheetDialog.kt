@@ -3,6 +3,7 @@ package org.fossify.gallery.dialogs
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
@@ -79,6 +80,10 @@ class MediaNoteBottomSheetDialog(
             mediaNoteCancelButton.setTextColor(textColor)
             mediaNoteClearButton.setTextColor(textColor)
             mediaNoteSaveButton.setTextColor(primaryColor)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                mediaNoteInput.isFallbackLineSpacing = false
+            }
 
             if (!initialNote.isNullOrBlank()) {
                 mediaNoteInput.setText(initialNote)
