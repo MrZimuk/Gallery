@@ -22,6 +22,7 @@ import org.fossify.commons.extensions.beVisible
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.LayoutMediaCaptionBinding
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.helpers.CaptionTextFormatter
 import org.fossify.gallery.helpers.DEFAULT_NOTE_CAPTION_OPACITY_PERCENT
 import org.fossify.gallery.helpers.NOTE_CORNER_BOTTOM_RIGHT
 import org.fossify.gallery.helpers.NOTE_LANDSCAPE_BOTTOM_BAR
@@ -271,7 +272,7 @@ class MediaCaptionView @JvmOverloads constructor(
             return
         }
 
-        binding.mediaCaptionExpandedText.text = normalized
+        binding.mediaCaptionExpandedText.text = CaptionTextFormatter.joinSymbolsToWords(normalized)
         applyPreferences()
 
         if (forceShow || state == DisplayState.HIDDEN) {
