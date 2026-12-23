@@ -1,12 +1,17 @@
 package org.fossify.gallery.dialogs
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
+import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.fossify.commons.activities.BaseSimpleActivity
@@ -22,6 +27,38 @@ import org.fossify.commons.extensions.showKeyboard
 import org.fossify.commons.extensions.updateTextColors
 import org.fossify.gallery.R
 import org.fossify.gallery.databinding.DialogMediaNoteBottomSheetBinding
+import kotlin.math.min
+
+class NoteEditorScrollView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : NestedScrollView(context, attrs, defStyleAttr) {
+
+    var maxHeightPx: Int = -1
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+            }
+        }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (maxHeightPx > 0) {
+            val mode = MeasureSpec.getMode(heightMeasureSpec)
+            val size = MeasureSpec.getSize(heightMeasureSpec)
+            val cappedSize = if (mode == MeasureSpec.AT_MOST || mode == MeasureSpec.EXACTLY) {
+                min(size, maxHeightPx)
+            } else {
+                maxHeightPx
+            }
+            val specMode = if (mode == MeasureSpec.EXACTLY) MeasureSpec.EXACTLY else MeasureSpec.AT_MOST
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cappedSize, specMode))
+        } else {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+}
 
 class MediaNoteBottomSheetDialog(
     private val activity: BaseSimpleActivity,
@@ -81,6 +118,13 @@ class MediaNoteBottomSheetDialog(
             mediaNoteClearButton.setTextColor(textColor)
             mediaNoteSaveButton.setTextColor(primaryColor)
 
+            val density = activity.resources.displayMetrics.density
+            mediaNoteInputLayout.background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = INPUT_BORDER_CORNER_DP * density
+                setStroke((INPUT_BORDER_STROKE_DP * density).toInt().coerceAtLeast(1), primaryColor)
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 mediaNoteInput.isFallbackLineSpacing = false
             }
@@ -93,7 +137,7 @@ class MediaNoteBottomSheetDialog(
             val metrics = activity.resources.displayMetrics
             val isLandscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val heightRatio = if (isLandscape) LANDSCAPE_HEIGHT_RATIO else PORTRAIT_HEIGHT_RATIO
-            mediaNoteInput.maxHeight = (metrics.heightPixels * heightRatio).toInt()
+            mediaNoteInputScroll.maxHeightPx = (metrics.heightPixels * heightRatio).toInt()
             setupInputTouchScroll()
 
             mediaNoteBulkModeGroup.setOnCheckedChangeListener { _, checkedId ->
@@ -142,6 +186,10 @@ class MediaNoteBottomSheetDialog(
         dialog.setOnShowListener {
             if (binding.mediaNoteInputLayout.visibility == android.view.View.VISIBLE) {
                 activity.showKeyboard(binding.mediaNoteInput)
+                binding.mediaNoteInputScroll.post {
+                    binding.mediaNoteInputScroll.fullScroll(android.view.View.FOCUS_DOWN)
+                    binding.mediaNoteInput.requestFocus()
+                }
             }
         }
         dialog.show()
@@ -149,7 +197,7 @@ class MediaNoteBottomSheetDialog(
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupInputTouchScroll() {
-        binding.mediaNoteInput.setOnTouchListener { view, event ->
+        binding.mediaNoteInputScroll.setOnTouchListener { view, event ->
             val canScroll = view.canScrollVertically(-1) || view.canScrollVertically(1)
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
@@ -166,5 +214,7 @@ class MediaNoteBottomSheetDialog(
     companion object {
         private const val LANDSCAPE_HEIGHT_RATIO = 0.30f
         private const val PORTRAIT_HEIGHT_RATIO = 0.42f
+        private const val INPUT_BORDER_CORNER_DP = 4f
+        private const val INPUT_BORDER_STROKE_DP = 1.5f
     }
 }
