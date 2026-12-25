@@ -19,8 +19,19 @@ class CaptionTextFormatterTest {
         assertEquals("hello$wj❤️", CaptionTextFormatter.joinSymbolsToWords("hello❤️"))
         assertEquals("hello$wj♪", CaptionTextFormatter.joinSymbolsToWords("hello♪"))
         assertEquals("hello!$wj♪", CaptionTextFormatter.joinSymbolsToWords("hello!♪"))
-        assertEquals("ねえ〜$wj❤️", CaptionTextFormatter.joinSymbolsToWords("ねえ〜❤️"))
+        assertEquals("ねえ$wj〜$wj❤️", CaptionTextFormatter.joinSymbolsToWords("ねえ〜❤️"))
         assertEquals("star$wj☆", CaptionTextFormatter.joinSymbolsToWords("star☆"))
+    }
+
+    @Test
+    fun joinsTildeAndWaveDashVariantsToWord() {
+        assertEquals("hello$wj~", CaptionTextFormatter.joinSymbolsToWords("hello~"))
+        assertEquals("hello$wj~$wj~", CaptionTextFormatter.joinSymbolsToWords("hello~~"))
+        assertEquals("hello$wj~$wj♪", CaptionTextFormatter.joinSymbolsToWords("hello~♪"))
+        assertEquals("~${wj}hello", CaptionTextFormatter.joinSymbolsToWords("~hello"))
+        assertEquals("word$wj～", CaptionTextFormatter.joinSymbolsToWords("word～"))
+        assertEquals("approx$wj∼", CaptionTextFormatter.joinSymbolsToWords("approx∼"))
+        assertEquals("a ~ b", CaptionTextFormatter.joinSymbolsToWords("a ~ b"))
     }
 
     @Test

@@ -2,9 +2,10 @@ package org.fossify.gallery.helpers
 
 /**
  * Inserts invisible Unicode Word Joiners (`U+2060`) between non-whitespace text and
- * adjacent symbol/emoji clusters (`Character.OTHER_SYMBOL`, e.g. `❤️`, `♪`, `☆`) so
- * Android's ICU line breaker treats attached symbols as part of the word instead of
- * wrapping them onto the next line. Display-only; never written back to media files.
+ * adjacent symbol/emoji clusters (`Character.OTHER_SYMBOL` plus tilde/wave-dash variants,
+ * e.g. `❤️`, `♪`, `☆`, `~`, `〜`, `～`) so Android's ICU line breaker treats attached
+ * symbols as part of the word instead of wrapping them onto the next line. Display-only;
+ * never written back to media files.
  */
 @Suppress("MagicNumber")
 internal object CaptionTextFormatter {
@@ -24,6 +25,7 @@ internal object CaptionTextFormatter {
     private const val REGIONAL_INDICATOR_END = 0x1F1FF
     private const val TAG_CHAR_START = 0xE0020
     private const val TAG_CHAR_END = 0xE007F
+    private val EXTRA_JOIN_SYMBOLS = intArrayOf(0x007E, 0x223C, 0x301C, 0xFF5E)
 
     private class JoinState {
         var prevCp: Int = -1
@@ -35,7 +37,7 @@ internal object CaptionTextFormatter {
             if (prevCp == CODE_ZWJ || cp == CODE_ZWJ) return false
             return when {
                 isRegionalIndicator(cp) -> regionalIndicatorCount % 2 == 0 && !isNoJoinNeighbor(prevCp)
-                isOtherSymbol(cp) -> !isNoJoinNeighbor(prevCp)
+                isJoinableSymbol(cp) -> !isNoJoinNeighbor(prevCp)
                 isNoJoinNeighbor(cp) -> false
                 else -> prevInSymbolCluster
             }
@@ -45,7 +47,7 @@ internal object CaptionTextFormatter {
             when {
                 cp == CODE_ZWJ -> regionalIndicatorCount = 0
                 prevCp == CODE_ZWJ -> {
-                    if (isOtherSymbol(cp)) prevInSymbolCluster = true
+                    if (isJoinableSymbol(cp)) prevInSymbolCluster = true
                     regionalIndicatorCount = 0
                 }
                 isClusterExtender(cp) -> Unit
@@ -53,7 +55,7 @@ internal object CaptionTextFormatter {
                     regionalIndicatorCount++
                     prevInSymbolCluster = true
                 }
-                isOtherSymbol(cp) -> {
+                isJoinableSymbol(cp) -> {
                     regionalIndicatorCount = 0
                     prevInSymbolCluster = true
                 }
@@ -67,7 +69,7 @@ internal object CaptionTextFormatter {
     }
 
     fun joinSymbolsToWords(text: String): String {
-        if (text.length < 2 || !containsOtherSymbol(text)) return text
+        if (text.length < 2 || !containsJoinableSymbol(text)) return text
 
         val out = StringBuilder(text.length + 8)
         val state = JoinState()
@@ -84,18 +86,18 @@ internal object CaptionTextFormatter {
         return out.toString()
     }
 
-    private fun containsOtherSymbol(text: String): Boolean {
+    private fun containsJoinableSymbol(text: String): Boolean {
         var i = 0
         while (i < text.length) {
             val cp = text.codePointAt(i)
-            if (isOtherSymbol(cp)) return true
+            if (isJoinableSymbol(cp)) return true
             i += Character.charCount(cp)
         }
         return false
     }
 
-    private fun isOtherSymbol(cp: Int): Boolean =
-        Character.getType(cp) == Character.OTHER_SYMBOL.toInt()
+    private fun isJoinableSymbol(cp: Int): Boolean =
+        Character.getType(cp) == Character.OTHER_SYMBOL.toInt() || cp in EXTRA_JOIN_SYMBOLS
 
     private fun isRegionalIndicator(cp: Int): Boolean =
         cp in REGIONAL_INDICATOR_START..REGIONAL_INDICATOR_END
